@@ -243,6 +243,18 @@
       max-width: 300px;
     }
 
+    /* Status do botão "Me leve agora" (GPS e montagem do passeio) */
+    .me-leve-status {
+      margin-top: 0.875rem;
+      max-width: 300px;
+      font-size: 0.875rem;
+      line-height: 1.5;
+      color: var(--tinta-suave);
+    }
+    .me-leve-status[data-estado="erro"] { color: var(--borde); }
+    .me-leve-status[hidden] { display: none; }
+    .botao:disabled { opacity: 0.65; cursor: progress; transform: none; box-shadow: none; }
+
     /* ============================================================
        FOTO DO HERO
     ============================================================ */
@@ -651,6 +663,7 @@
     .botao-whatsapp-flutuante[hidden] { display: none; }
 </style>
 
+  <link rel="stylesheet" href="styles/barra-abas.css" />
 </head>
 <body>
 
@@ -688,8 +701,7 @@
       <a href="pages/explorar.html">Explorar</a>
       <a href="pages/mapa.html">Mapa</a>
       <a href="pages/eventos.html">Eventos</a>
-      <a href="pages/perfil.html">Lugares salvos</a>
-      <a href="pages/perfil.html">Perfil</a>
+      <a href="pages/perfil.html">Meus selos</a>
       <a href="pages/roteiro.html" class="destaque">Criar roteiro</a>
     </nav>
   </header>
@@ -718,17 +730,21 @@
           de ver.
         </h1>
         <p class="hero__subtitulo">
-          Diz sua localização e o que você quer comer — a gente monta o passeio.
-          Ou escolhe os lugares você mesmo, do seu jeito.
+          Um toque e a gente monta o passeio a partir de onde você está.
+          Ou personalize do seu jeito, escolhendo refeições e interesses.
         </p>
         <div class="hero__acoes">
-          <a class="botao botao--principal" href="pages/roteiro.html">
-            Criar meu roteiro
+          <button type="button" id="btn-me-leve-agora" class="botao botao--principal">
+            Me leve agora
+          </button>
+          <a class="botao botao--secundario" href="pages/roteiro.html">
+            Personalizar meu roteiro
           </a>
           <a class="botao botao--secundario" href="pages/explorar.html">
             Ver tudo o que tem na cidade
           </a>
         </div>
+        <p id="me-leve-status" class="me-leve-status" role="status" aria-live="polite" hidden></p>
         <p style="margin-top: 0.875rem;">
           <a href="pages/roteiro-manual.html" style="font-size: 0.8125rem; text-decoration: underline; color: var(--tinta-suave);">
             Prefere escolher os lugares você mesmo? Monte manualmente
@@ -914,5 +930,7 @@
     import { iniciarCarrosselPatrocinio } from "./js/core/carrossel-patrocinio.js";
     iniciarCarrosselPatrocinio("carrossel-patrocinio-ouro", "ouro", 2, "pages/ponto.html?id=");
   </script>
+  <script type="module" src="js/pages/me-leve-agora.js"></script>
+  <script type="module" src="js/core/barra-abas.js"></script>
 </body>
 </html>

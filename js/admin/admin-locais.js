@@ -673,6 +673,7 @@ function abrirModal(poi) {
     document.getElementById("campo-status").value    = poi.statusOperacional || poi.status_operacional || "ativo";
     document.getElementById("campo-endereco").value  = poi.endereco || "";
     document.getElementById("campo-sobre").value     = poi.descricaoLonga || poi.descricao_longa || "";
+    document.getElementById("campo-curiosidade").value = poi.curiosidade || "";
     document.getElementById("campo-instagram").value = poi.instagram || "";
     document.getElementById("campo-whatsapp").value  = poi.whatsapp || "";
     document.getElementById("endereco-status").textContent = "";
@@ -712,6 +713,7 @@ function abrirModal(poi) {
     preencherTagsDeInteresseNoFormulario([]);
     document.getElementById("campo-endereco").value  = "";
     document.getElementById("campo-sobre").value     = "";
+    document.getElementById("campo-curiosidade").value = "";
     document.getElementById("campo-instagram").value = "";
     document.getElementById("campo-whatsapp").value  = "";
     document.getElementById("endereco-status").textContent = "";
@@ -755,6 +757,7 @@ async function salvarLocal(e) {
     tagsDeInteresse:      lerTagsDeInteresseDoFormulario(),
     endereco:             document.getElementById("campo-endereco").value.trim(),
     descricaoLonga:       document.getElementById("campo-sobre").value.trim(),
+    curiosidade:          document.getElementById("campo-curiosidade").value.trim(),
     instagram:            document.getElementById("campo-instagram").value.trim().replace(/^@/, ""),
     whatsapp:             document.getElementById("campo-whatsapp").value.trim().replace(/\D/g, ""),
     patrocinio:           lerPatrocinioDoFormulario(),

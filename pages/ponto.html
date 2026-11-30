@@ -163,6 +163,7 @@
     .botao-whatsapp-flutuante[hidden] { display: none; }
 </style>
 
+  <link rel="stylesheet" href="../styles/barra-abas.css" />
 </head>
 <body>
 
@@ -178,7 +179,7 @@
       <a href="explorar.html">Explorar</a>
       <a href="mapa.html">Mapa</a>
       <a href="eventos.html">Eventos</a>
-      <a href="perfil.html">Perfil</a>
+      <a href="perfil.html">Meus selos</a>
     </nav>
   </header>
   <div id="banner-patrocinado" class="banner-patrocinado" hidden>
@@ -289,5 +290,6 @@
     import { iniciarCarrosselPatrocinio } from "../js/core/carrossel-patrocinio.js";
     iniciarCarrosselPatrocinio("carrossel-patrocinio-bronze", "bronze", 4, "ponto.html?id=");
   </script>
+  <script type="module" src="../js/core/barra-abas.js"></script>
 </body>
 </html>

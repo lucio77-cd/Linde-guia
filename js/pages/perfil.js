@@ -9,7 +9,8 @@
 import { lerSelos } from "../core/selos-local.js";
 import { lerFavoritos, removerFavorito } from "../core/favoritos-local.js";
 import { lerRotasSalvas, removerRotaSalva } from "../core/rotas-manuais-local.js";
-import { buscarTodosPois } from "../data/pois-data.js";
+import { buscarTodosPois, buscarPoisAtivos } from "../data/pois-data.js";
+import { calcularProgresso } from "../core/progresso-selos.js";
 import { gerarCapituloDeFavoritos } from "../engine/motor-rota.js";
 import { passeioStorage } from "../core/passeio-storage.js";
 
@@ -42,9 +43,69 @@ function iniciarPerfil() {
 
   renderizarFavoritos();
   renderizarRotasSalvas();
+  renderizarPassaporte(); // assíncrono: carrega os locais; o resto da tela não espera
 }
 
 document.addEventListener("DOMContentLoaded", iniciarPerfil);
+
+// ============================================================
+// PASSAPORTE — progresso por categoria
+// ============================================================
+async function renderizarPassaporte() {
+  const secao = document.getElementById("passaporte");
+  const resumoEl = document.getElementById("passaporte-resumo");
+  const lista = document.getElementById("passaporte-lista");
+  if (!secao || !resumoEl || !lista) return;
+
+  let progresso;
+  try {
+    const pois = await buscarPoisAtivos();
+    progresso = calcularProgresso(lerSelos(), pois);
+  } catch (erro) {
+    console.warn("[perfil] Passaporte indisponível (não afeta o resto da tela):", erro);
+    return;
+  }
+
+  // Sem locais cadastrados não há o que comparar: mantém a seção escondida.
+  if (progresso.totalLocais === 0) return;
+
+  resumoEl.textContent =
+    progresso.locaisVisitados === 0
+      ? `${progresso.totalLocais} lugares esperam por você em Treze Tílias. Cada visita vira um selo.`
+      : `${progresso.locaisVisitados} de ${progresso.totalLocais} lugares visitados.`;
+
+  lista.innerHTML = "";
+  progresso.porCategoria.forEach((cat) => {
+    const pct = Math.min(100, Math.round((cat.visitados / cat.total) * 100));
+
+    const li = document.createElement("li");
+
+    const topo = document.createElement("div");
+    topo.className = "passaporte__topo";
+    const nome = document.createElement("span");
+    nome.textContent = cat.rotulo;
+    const contagem = document.createElement("span");
+    contagem.textContent = `${cat.visitados} de ${cat.total}`;
+    topo.append(nome, contagem);
+
+    const barra = document.createElement("div");
+    barra.className = "passaporte__barra";
+    barra.setAttribute("role", "progressbar");
+    barra.setAttribute("aria-label", `Progresso em ${cat.rotulo}`);
+    barra.setAttribute("aria-valuemin", "0");
+    barra.setAttribute("aria-valuemax", String(cat.total));
+    barra.setAttribute("aria-valuenow", String(cat.visitados));
+    const preenchida = document.createElement("div");
+    preenchida.className = "passaporte__barra-preenchida";
+    preenchida.style.width = `${pct}%`;
+    barra.appendChild(preenchida);
+
+    li.append(topo, barra);
+    lista.appendChild(li);
+  });
+
+  secao.hidden = false;
+}
 
 function criarCardSelo(selo) {
   const li = document.createElement("li");

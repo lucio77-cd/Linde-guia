@@ -191,7 +191,21 @@
 
       .botao-whatsapp-flutuante { bottom: 1.5rem; right: 1.5rem; width: 56px; height: 56px; }
     }
+
+    /* Com a barra de abas do rodapé (só no celular), o mapa termina acima
+       dela e a página não rola: o body é fixo em 100svh. A barra tem 60px
+       mais a área segura do aparelho. */
+    @media (max-width: 720px) {
+      body.tem-barra-abas { padding-bottom: 0; }
+      body.tem-barra-abas #mapa-container {
+        height: calc(100svh - 56px - 60px - env(safe-area-inset-bottom));
+      }
+      html body.tem-barra-abas .botao-whatsapp-flutuante {
+        bottom: calc(60px + env(safe-area-inset-bottom) + 4.5rem);
+      }
+    }
   </style>
+  <link rel="stylesheet" href="../styles/barra-abas.css" />
 </head>
 <body>
 
@@ -215,7 +229,7 @@
       <a href="explorar.html">Explorar</a>
       <a href="mapa.html" class="topo__nav--mapa">Mapa</a>
       <a href="eventos.html">Eventos</a>
-      <a href="perfil.html">Perfil</a>
+      <a href="perfil.html">Meus selos</a>
       <a href="roteiro.html" class="destaque">Criar roteiro</a>
     </nav>
   </header>
@@ -260,5 +274,6 @@
     import { iniciarContatoWhatsapp } from "../js/core/contato-whatsapp.js";
     iniciarContatoWhatsapp();
   </script>
+  <script type="module" src="../js/core/barra-abas.js"></script>
 </body>
 </html>

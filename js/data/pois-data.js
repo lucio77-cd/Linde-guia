@@ -12,6 +12,7 @@
  * Formato de saída de um POI (o que o motor-rota.js espera receber):
  * {
  *   id, nome, categoria, subcategoria, descricaoCurta, descricaoLonga, fotos[],
+ *   curiosidade,              // texto curto do "Você sabia?" (opcional, vem do painel admin)
  *   localizacao: { lat, lng },
  *   horarioFuncionamento: { segunda: {abre, fecha, fechado, pausaAlmoco: {inicio, fim} | null}, terca: {...}, ... },
  *   precoEstimado,            // número, em R$, 0 = grátis
@@ -188,6 +189,7 @@ function normalizarPoi(id, dadosFirestore) {
     subcategoria: dadosFirestore.subcategoria || null,
     descricaoCurta: dadosFirestore.descricao_curta || dadosFirestore.descricaoCurta || "",
     descricaoLonga: dadosFirestore.descricao_longa || dadosFirestore.descricaoLonga || "",
+    curiosidade: dadosFirestore.curiosidade || "",
     endereco: dadosFirestore.endereco || "",
     instagram: dadosFirestore.instagram || "",
     whatsapp: dadosFirestore.whatsapp || "",
@@ -234,6 +236,7 @@ function desnormalizarPoi(poi) {
     subcategoria: poi.subcategoria,
     descricao_curta: poi.descricaoCurta,
     descricao_longa: poi.descricaoLonga,
+    curiosidade: poi.curiosidade,
     endereco: poi.endereco,
     instagram: poi.instagram,
     whatsapp: poi.whatsapp,

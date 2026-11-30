@@ -47,12 +47,15 @@ import {
   renderizarResultado, configurarBotaoIniciar,
 } from "./render-rota.js";
 import { registrarCheckin, registrarRoteiroFinalizado } from "../data/registro-data.js";
-import { salvarSeloLocal, lerSelosDeHoje } from "../core/selos-local.js";
+import { salvarSeloLocal, lerSelosDeHoje, lerSelos } from "../core/selos-local.js";
 import { buscarPoisAtivos } from "../data/pois-data.js";
 import { buscarEventosAtivosNaData } from "../data/eventos-data.js";
 import { escaparHtml } from "../core/html-utils.js";
 import { criarMapaFocado } from "./mapa-rota.js";
 import { passeioStorage } from "../core/passeio-storage.js";
+import { obterCuriosidade } from "../core/curiosidade.js";
+import { calcularProgresso } from "../core/progresso-selos.js";
+import { mostrarRecompensa } from "../core/recompensa-selos.js";
 
 const CHAVE_INDEX = "linde-guia:parada-atual-index";
 
@@ -127,10 +130,16 @@ function avancarRota(acao) {
   const indiceAtual = obterIndiceAtual();
   const paradaAtual = rota.paradas[indiceAtual];
 
+  // Promise do controle da tela de recompensa (ou null em "pular"). Aparece
+  // na hora, sem esperar o GPS do recálculo; a próxima parada entra nela
+  // quando o recálculo termina.
+  let recompensa = null;
+
   if (acao === "chegou" && paradaAtual) {
     registrarCheckin(paradaAtual, "manual"); // não bloqueia o fluxo, falha silenciosa
-    salvarSeloLocal(paradaAtual); // guarda o selo no aparelho do visitante (ver perfil.html)
+    const seloNovo = salvarSeloLocal(paradaAtual); // guarda o selo no aparelho do visitante (ver perfil.html)
     somarNaSessao(CHAVE_VISITADAS, 1); // [Item 2] conta a parada realmente visitada
+    recompensa = abrirRecompensa(paradaAtual, seloNovo);
   }
 
   obterPosicaoEHorarioAtuais(paradaAtual?.localizacao)
@@ -146,12 +155,14 @@ function avancarRota(acao) {
         salvarRotaNoStorage(rotaAtualizada);
         mostrarPerguntaContinuar(rotaAtualizada);
         passeioStorage.removeItem(CHAVE_INDEX);
+        informarProximaNaRecompensa(recompensa, "Essa era a última parada deste trecho.");
         return;
       }
 
       const novoIndice = indiceAtual + 1;
       definirIndiceAtual(novoIndice);
       desenharParadaAtual(rotaAtualizada, novoIndice);
+      informarProximaNaRecompensa(recompensa, montarTextoProxima(rotaAtualizada.paradas[novoIndice]));
     })
     .catch((erro) => {
       console.error("[modo-em-rota] Erro ao recalcular rota:", erro);
@@ -160,6 +171,64 @@ function avancarRota(acao) {
     .finally(() => {
       avancandoRota = false;
     });
+}
+
+// ============================================================
+// RECOMPENSA AO TOCAR EM "CHEGUEI"
+// ============================================================
+// Mostra o carimbo + progresso do passaporte. Nunca atrapalha o passeio:
+// se algo falhar aqui, o fluxo segue sem a tela de recompensa.
+async function abrirRecompensa(parada, seloNovo) {
+  try {
+    // Os locais já estão em cache (a rota acabou de ser montada com eles);
+    // o limite de 0,8 s garante que a recompensa nunca demore por rede lenta.
+    const pois = await Promise.race([
+      buscarPoisAtivos(),
+      new Promise((resolve) => setTimeout(() => resolve([]), 800)),
+    ]);
+    const progresso = calcularProgresso(lerSelos(), pois);
+    return mostrarRecompensa({ parada, novo: seloNovo, progresso });
+  } catch (erro) {
+    console.warn("[modo-em-rota] Recompensa indisponível (não afeta o passeio):", erro);
+    return null;
+  }
+}
+
+function informarProximaNaRecompensa(promessaDaRecompensa, texto) {
+  if (!promessaDaRecompensa) return;
+  promessaDaRecompensa.then((controle) => controle?.definirProxima(texto)).catch(() => {});
+}
+
+function montarTextoProxima(parada) {
+  if (!parada) return null;
+  const minutos = Number(parada.deslocamentoMin);
+  const aPe = minutos > 0 ? ` · cerca de ${minutos} min a pé` : "";
+  return `Próxima parada: ${parada.nome}${aPe}`;
+}
+
+// ============================================================
+// RESUMO NA TELA FINAL — selos de hoje e passaporte
+// ============================================================
+async function preencherResumoFinal() {
+  const el = document.getElementById("resumo-finalizado");
+  if (!el) return;
+
+  const hoje = lerSelosDeHoje().length;
+  const partes = [];
+  if (hoje > 0) partes.push(`Hoje você coletou ${hoje} ${hoje === 1 ? "selo" : "selos"}.`);
+
+  try {
+    const pois = await buscarPoisAtivos();
+    const progresso = calcularProgresso(lerSelos(), pois);
+    if (progresso.totalLocais > 0 && progresso.locaisVisitados > 0) {
+      partes.push(`No seu passaporte: ${progresso.locaisVisitados} de ${progresso.totalLocais} lugares da cidade.`);
+    }
+  } catch (erro) {
+    console.warn("[modo-em-rota] Resumo do passaporte indisponível:", erro);
+  }
+
+  el.textContent = partes.join(" ");
+  el.hidden = partes.length === 0;
 }
 
 // ============================================================
@@ -198,6 +267,7 @@ function finalizarPasseio() {
       reiniciarContagemDoPasseio();
     }
   }
+  preencherResumoFinal();
   mostrarEstado("vista-finalizada");
 }
 
@@ -346,11 +416,14 @@ function desenharParadaAtual(rota, indice) {
   const parada = rota.paradas[indice];
 
   if (!parada) {
+    preencherResumoFinal();
     mostrarEstado("vista-finalizada");
     return;
   }
 
   atualizarProgresso(indice, rota.paradas.length);
+
+  const curiosidade = obterCuriosidade(parada);
 
   const card = document.getElementById("card-parada-atual");
   card.innerHTML = `
@@ -360,6 +433,10 @@ function desenharParadaAtual(rota, indice) {
       <span>Chegada prevista: ${formatarHorarioLocal(parada.horarioChegada)}</span>
       <span>${Number(parada.duracaoMediaVisitaMin) || 30} min de visita</span>
     </div>
+    ${curiosidade ? `<aside class="card-parada-atual__curiosidade">
+      <strong>Você sabia?</strong>
+      <span>${escaparHtml(curiosidade)}</span>
+    </aside>` : ""}
     <div class="card-parada-atual__navegacao">
       <a class="botao botao--secundario"
          href="${montarLinkGoogleMaps(parada)}"

@@ -721,6 +721,7 @@ export {
   aplicarDeslocamentosReais,
   recalcularRota,
   PESOS,
+  REFEICAO_JANELAS,
   MAX_PARADAS_POR_CAPITULO,
   limiteDeParadas,
   estaAbertoNoHorario,

@@ -124,6 +124,21 @@
     .card-parada-atual__navegacao { display: flex; gap: 0.5rem; flex-wrap: wrap; }
     .card-parada-atual__navegacao .botao { flex: 1; min-width: 140px; text-align: center; padding: 0.75rem 1rem; font-size: 0.875rem; }
 
+    /* "Você sabia?" no card da parada atual */
+    .card-parada-atual__curiosidade {
+      display: flex; flex-direction: column; gap: 0.25rem;
+      margin: 0 0 1.25rem; padding: 0.875rem 1rem;
+      background: var(--creme-medio); border-left: 3px solid var(--dourado); border-radius: 8px;
+      font-size: 0.9375rem; line-height: 1.55; color: var(--tinta-suave);
+    }
+    .card-parada-atual__curiosidade strong {
+      font-family: var(--fonte-display); font-size: 0.9375rem; color: var(--borde);
+    }
+
+    /* Resumo de selos na tela final do passeio */
+    .resumo-finalizado { font-weight: 600; color: var(--tinta); }
+    .resumo-finalizado[hidden] { display: none; }
+
     .vista-em-rota__acoes { display: flex; flex-direction: column; gap: 0.75rem; }
 
     .aviso-recalculo {
@@ -194,6 +209,7 @@
     }
 </style>
 
+  <link rel="stylesheet" href="../styles/barra-abas.css" />
 </head>
 <body>
 
@@ -205,7 +221,7 @@
     <nav class="topo__nav" aria-label="Navegação principal">
       <a href="explorar.html">Explorar</a>
       <a href="eventos.html">Eventos</a>
-      <a href="perfil.html">Perfil</a>
+      <a href="perfil.html">Meus selos</a>
     </nav>
   </header>
   <div id="banner-patrocinado" class="banner-patrocinado" hidden>
@@ -308,7 +324,9 @@
     <section id="vista-finalizada" class="vista-finalizada" hidden>
       <h1>Foi um prazer te mostrar a nossa Treze Tílias</h1>
       <p>Esperamos que tenha sido um passeio bem gostoso. Volta sempre, hein?</p>
+      <p id="resumo-finalizado" class="resumo-finalizado" hidden aria-live="polite"></p>
       <div class="vista-finalizada__acoes">
+        <a class="botao botao--secundario" href="perfil.html">Ver meus selos</a>
         <a class="botao botao--secundario" href="explorar.html">Ver mais lugares</a>
         <a class="botao botao--principal" href="roteiro.html">Criar novo roteiro</a>
       </div>
@@ -329,5 +347,6 @@
     iniciarBannerPatrocinado("ponto.html?id=");
   </script>
   <script type="module" src="../js/core/registrar-acesso.js"></script>
+  <script type="module" src="../js/core/barra-abas.js"></script>
 </body>
 </html>

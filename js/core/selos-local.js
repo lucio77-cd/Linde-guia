@@ -59,8 +59,12 @@ function lerSelosDeHoje() {
   return lerSelos().filter((s) => s && s.data && chaveDoDiaLocal(s.data) === hoje);
 }
 
+// Devolve true se um selo NOVO foi gravado; false se já existia hoje ou se
+// não deu para gravar. Quem chama pode ignorar o retorno (comportamento
+// antigo); a tela de recompensa usa para diferenciar "selo conquistado" de
+// "você já tinha esse selo hoje".
 function salvarSeloLocal(poi) {
-  if (!poi || !poi.nome) return;
+  if (!poi || !poi.nome) return false;
 
   try {
     const selos = lerSelos();
@@ -71,7 +75,7 @@ function salvarSeloLocal(poi) {
     const jaTemHoje = selos.some(
       (s) => s && s.poiId === poi.id && s.data && chaveDoDiaLocal(s.data) === hoje
     );
-    if (jaTemHoje) return;
+    if (jaTemHoje) return false;
 
     selos.push({
       poiId: poi.id || null,
@@ -81,8 +85,10 @@ function salvarSeloLocal(poi) {
     });
 
     localStorage.setItem(CHAVE_STORAGE, JSON.stringify(selos));
+    return true;
   } catch (erro) {
     console.warn("[selos-local] Erro ao salvar selo (não afeta o passeio):", erro);
+    return false;
   }
 }
 

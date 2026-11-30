@@ -1,0 +1,63 @@
+/* barra-abas.css
+   Linde Guia — Treze Tílias
+   Barra de abas do rodapé (js/core/barra-abas.js). Só aparece no celular;
+   no notebook o cabeçalho já mostra a navegação.
+   Usa as variáveis de cor de cada página, com valor de reserva.
+*/
+
+.barra-abas { display: none; }
+
+@media (max-width: 720px) {
+  /* Reserva espaço no fim da página para a barra não cobrir o conteúdo. */
+  body.tem-barra-abas {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+
+  .barra-abas {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    /* Acima dos controles e painéis do Leaflet (até 1000) e abaixo da tela de recompensa (1300). */
+    z-index: 1200;
+    background: var(--branco, #FDFAF6);
+    border-top: 1px solid var(--creme-escuro, #DDD4C0);
+    box-shadow: 0 -4px 16px rgba(28, 23, 20, 0.08);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .barra-abas__aba {
+    flex: 1;
+    min-width: 0;
+    min-height: 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 2px;
+    font-family: var(--fonte-corpo, 'Inter', system-ui, sans-serif);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--tinta-suave, #4A3F38);
+    text-decoration: none;
+    border-top: 3px solid transparent;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .barra-abas__aba[aria-current="page"] {
+    color: var(--borde, #8B1A1A);
+    border-top-color: var(--borde, #8B1A1A);
+  }
+
+  .barra-abas__aba:focus-visible {
+    outline: 3px solid var(--borde, #8B1A1A);
+    outline-offset: -3px;
+  }
+
+  /* O botão flutuante de WhatsApp da Home não pode ficar atrás da barra. */
+  body.tem-barra-abas .botao-whatsapp-flutuante {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}
