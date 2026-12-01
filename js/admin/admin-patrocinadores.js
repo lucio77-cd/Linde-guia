@@ -20,6 +20,8 @@ import {
   buscarTodosPatrocinadores, criarPatrocinador, atualizarPatrocinador, removerPatrocinador,
 } from "../data/patrocinadores-data.js";
 import { buscarTodosPois } from "../data/pois-data.js";
+import { buscarMetricasDoMes } from "../data/anuncios-metricas-data.js";
+import { calcularCtr } from "../core/anuncios-utils.js";
 import { montarCaminhoBanner, extrairNumeroDoCaminho, numerosDeBannerEmUso } from "./numeracao-banners.js";
 
 let patrocinadoresCache = [];
@@ -64,10 +66,61 @@ async function carregarPatrocinadores() {
     poisCache = pois;
     preencherSelectDeLocais();
     renderizarListaPatrocinadores();
+    carregarDesempenho();
   } catch (erro) {
     console.error("[admin-patrocinadores] Erro ao carregar:", erro);
     document.getElementById("lista-patrocinadores").innerHTML =
       '<p class="lista-vazia">Não consegui carregar os patrocinadores agora.</p>';
+  }
+}
+
+// ============================================================
+// DESEMPENHO — visualizações e cliques do mês atual
+// ============================================================
+async function carregarDesempenho() {
+  const container = document.getElementById("desempenho-anuncios");
+  if (!container) return;
+  try {
+    const metricas = (await buscarMetricasDoMes()).sort((a, b) => b.impressoes - a.impressoes);
+    if (metricas.length === 0) {
+      container.innerHTML = '<p class="lista-vazia">Ainda não há visualizações registradas neste mês.</p>';
+      return;
+    }
+
+    const tabela = document.createElement("table");
+    tabela.style.cssText = "width:100%;border-collapse:collapse;font-size:0.875rem;";
+    tabela.innerHTML = `
+      <thead><tr style="text-align:left;border-bottom:1px solid var(--creme-escuro);">
+        <th style="padding:0.4rem 0.25rem;">Anunciante</th>
+        <th style="padding:0.4rem 0.25rem;text-align:right;">Visualizações</th>
+        <th style="padding:0.4rem 0.25rem;text-align:right;">Cliques</th>
+        <th style="padding:0.4rem 0.25rem;text-align:right;">Taxa</th>
+      </tr></thead>`;
+    const corpo = document.createElement("tbody");
+    metricas.forEach((m) => {
+      const ctr = calcularCtr(m.impressoes, m.cliques);
+      const linha = document.createElement("tr");
+      linha.style.borderBottom = "1px solid var(--creme-escuro)";
+      const colunas = [
+        `${m.nome || m.anuncioId}${m.origem === "local" ? " (Local)" : ""}`,
+        String(m.impressoes),
+        String(m.cliques),
+        ctr === null ? "—" : `${String(ctr).replace(".", ",")}%`,
+      ];
+      colunas.forEach((texto, i) => {
+        const td = document.createElement("td");
+        td.style.cssText = `padding:0.4rem 0.25rem;${i > 0 ? "text-align:right;" : ""}`;
+        td.textContent = texto; // textContent: nome vem do Firestore
+        linha.appendChild(td);
+      });
+      corpo.appendChild(linha);
+    });
+    tabela.appendChild(corpo);
+    container.innerHTML = "";
+    container.appendChild(tabela);
+  } catch (erro) {
+    console.warn("[admin-patrocinadores] Não consegui carregar o desempenho:", erro);
+    container.innerHTML = '<p class="lista-vazia">Não consegui carregar o desempenho agora.</p>';
   }
 }
 

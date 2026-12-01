@@ -207,6 +207,26 @@
       font-size: 0.625rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
       background: rgba(28,23,20,0.6); color: #fff; padding: 0.15rem 0.5rem; border-radius: 100px;
     }
+
+    /* ===== Espaço patrocinado na tela da rota (1 banner, nível prata) ===== */
+    .secao-carrossel-patrocinio { margin: 1.5rem 0 0.5rem; }
+    .carrossel-patrocinio { position: relative; }
+    .carrossel-patrocinio[hidden] { display: none; }
+    .carrossel-patrocinio__pagina { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+    .carrossel-patrocinio__banner {
+      position: relative; display: block; overflow: hidden;
+      border-radius: var(--raio-grande, 16px); aspect-ratio: 3 / 1;
+      border: 1.5px solid var(--creme-escuro);
+    }
+    .carrossel-patrocinio__banner img { width: 100%; height: 100%; object-fit: cover; }
+    .carrossel-patrocinio__selo {
+      position: absolute; bottom: 0.4rem; right: 0.5rem;
+      background: rgba(28,23,20,0.6); color: #fff; font-size: 0.625rem;
+      padding: 0.15rem 0.5rem; border-radius: 100px; letter-spacing: 0.04em; text-transform: uppercase;
+    }
+    .carrossel-patrocinio__pontos { display: flex; justify-content: center; gap: 0.4rem; margin-top: 0.75rem; }
+    .carrossel-patrocinio__ponto { width: 8px; height: 8px; border-radius: 50%; border: none; background: var(--creme-escuro); padding: 0; cursor: pointer; }
+    .carrossel-patrocinio__ponto[aria-current="true"] { background: var(--borde); }
 </style>
 
   <link rel="stylesheet" href="../styles/barra-abas.css" />
@@ -332,6 +352,14 @@
       </div>
     </section>
 
+    <!-- Espaço patrocinado (aparece em qualquer etapa da rota; fica oculto sem anunciante) -->
+    <section class="secao-carrossel-patrocinio" aria-label="Publicidade">
+      <div id="carrossel-patrocinio-rota" class="carrossel-patrocinio" hidden>
+        <div class="carrossel-patrocinio__trilha"></div>
+        <div class="carrossel-patrocinio__pontos"></div>
+      </div>
+    </section>
+
   </main>
 
   <footer class="rodape">
@@ -347,6 +375,10 @@
     iniciarBannerPatrocinado("ponto.html?id=");
   </script>
   <script type="module" src="../js/core/registrar-acesso.js"></script>
+  <script type="module">
+    import { iniciarCarrosselPatrocinio } from "../js/core/carrossel-patrocinio.js";
+    iniciarCarrosselPatrocinio("carrossel-patrocinio-rota", "prata", 1, "ponto.html?id=");
+  </script>
   <script type="module" src="../js/core/barra-abas.js"></script>
 </body>
 </html>

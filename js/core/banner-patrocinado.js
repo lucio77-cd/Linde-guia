@@ -31,6 +31,7 @@
  */
 import { buscarPatrocinadorParaExibir } from "../data/patrocinadores-data.js";
 import { buscarConfiguracoes } from "../data/configuracoes-data.js";
+import { observarVisualizacao, observarClique } from "../data/anuncios-metricas-data.js";
 
 async function iniciarBannerPatrocinado(caminhoParaPonto = "ponto.html?id=") {
   const banner = document.getElementById("banner-patrocinado");
@@ -49,6 +50,9 @@ async function iniciarBannerPatrocinado(caminhoParaPonto = "ponto.html?id=") {
   const linkEl = document.getElementById("banner-patrocinado__link");
   const imagemEl = document.getElementById("banner-patrocinado__imagem");
 
+  imagemEl.width = 1200;   // reserva o espaço (3:1) antes de a imagem chegar
+  imagemEl.height = 400;
+  imagemEl.decoding = "async";
   imagemEl.src = patrocinador.imagemBannerUrl;
   imagemEl.alt = patrocinador.nome;
 
@@ -65,6 +69,10 @@ async function iniciarBannerPatrocinado(caminhoParaPonto = "ponto.html?id=") {
   }
 
   banner.hidden = false;
+
+  const anuncio = { id: patrocinador.id, origem: "patrocinador", nome: patrocinador.nome, nivel: patrocinador.nivel };
+  observarVisualizacao(banner, anuncio);
+  if (href) observarClique(linkEl, anuncio);
 }
 
 async function resolverDestino(patrocinador, caminhoParaPonto) {

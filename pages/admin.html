@@ -568,6 +568,16 @@
             </button>
           </div>
 
+          <div class="grafico-card" style="margin-bottom:1.5rem;">
+            <h2>Desempenho no mês</h2>
+            <p class="form-ajuda" style="margin-bottom:0.75rem;">
+              Visualizações (anúncio visto pelo menos pela metade, 1 vez por
+              visita) e cliques de cada anunciante, incluindo Locais
+              patrocinados. Use para mostrar o resultado na renovação.
+            </p>
+            <div id="desempenho-anuncios"><p class="lista-vazia">Carregando...</p></div>
+          </div>
+
           <div id="lista-patrocinadores" class="lista-locais-admin"></div>
         </section>
 
@@ -629,7 +639,7 @@
 
         <div class="form-grupo">
           <p id="lista-numeros-em-uso-patrocinador" class="form-ajuda"></p>
-          <label for="campo-patrocinador-numero">Número da arte (recomendado: 1200×400px, .jpg)</label>
+          <label for="campo-patrocinador-numero">Número da arte (exatamente 1200×400px — proporção 3:1 —, .jpg, até 300 KB)</label>
           <input type="text" inputmode="numeric" id="campo-patrocinador-numero" placeholder="ex: 5" />
           <p class="form-ajuda">Sobe manualmente pelo GitHub em <code>banners/{número}.jpg</code> — sem upload direto por aqui.</p>
           <p id="status-patrocinador-imagem" class="form-ajuda"></p>

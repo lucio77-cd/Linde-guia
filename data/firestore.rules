@@ -11,7 +11,8 @@
 //     aparelho (localStorage) e não passam pelo Firestore.
 //   • Conteúdo turístico (pois, eventos, patrocinadores, configuracoes):
 //     leitura pública; escrita só administrador.
-//   • Analytics anônimo (acessos_diarios, rotas_criadas, checkins): o
+//   • Analytics anônimo (acessos_diarios, rotas_criadas, checkins,
+//     anuncios_metricas): o
 //     turista só pode CRIAR registros no formato exato que o app grava;
 //     só o administrador lê.
 //   • Administrador = existe um documento em "usuarios_admin/{uid}" com o
@@ -20,7 +21,7 @@
 //
 // COLEÇÕES USADAS PELO CÓDIGO
 //   pois, eventos, patrocinadores, configuracoes/geral, acessos_diarios,
-//   rotas_criadas, checkins, usuarios_admin.
+//   rotas_criadas, checkins, anuncios_metricas, usuarios_admin.
 //   (As coleções reservadas "usuarios" e "rotas_geradas" foram removidas:
 //   nenhum código usa. Quando houver login de turista, recrie com regras novas.)
 
@@ -186,6 +187,53 @@ service cloud.firestore {
           && (!('poiCategoria' in d) || d.poiCategoria == null
               || (d.poiCategoria is string && d.poiCategoria.size() <= 50))
           && (!('origemDeteccao' in d) || d.origemDeteccao in ['gps', 'manual']);
+      }
+    }
+
+    // ============================================================
+    // ANUNCIOS_METRICAS — visualizações e cliques de anúncios
+    // (anuncios-metricas-data.js). Um documento por anúncio por mês:
+    // ID = {origem}_{anuncioId}_{AAAA-MM}. O turista só pode CRIAR o
+    // documento já com 1 visualização OU 1 clique, e depois só SOMAR +1
+    // em um contador por escrita. Só o admin lê. Nunca apaga.
+    // ============================================================
+    match /anuncios_metricas/{metricaId} {
+      allow get, list: if ehAdmin();
+      allow create: if metricaCriacaoValida();
+      allow update: if metricaSomaValida();
+      allow delete: if false;
+
+      function metricaCamposBasicosValidos() {
+        let d = request.resource.data;
+        return d.anuncioId is string && d.anuncioId.size() > 0 && d.anuncioId.size() <= 100
+          && d.origem in ['patrocinador', 'local']
+          && d.nome is string && d.nome.size() <= 200
+          && (d.nivel == null || d.nivel in ['ouro', 'prata', 'bronze'])
+          && d.mes is string && d.mes.matches('^[0-9]{4}-[0-9]{2}$')
+          && metricaId == d.origem + '_' + d.anuncioId + '_' + d.mes;
+      }
+
+      function metricaCriacaoValida() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['anuncioId', 'origem', 'nome', 'nivel', 'mes', 'impressoes', 'cliques'])
+          && metricaCamposBasicosValidos()
+          && d.get('impressoes', 0) in [0, 1]
+          && d.get('cliques', 0) in [0, 1]
+          && d.get('impressoes', 0) + d.get('cliques', 0) == 1;
+      }
+
+      function metricaSomaValida() {
+        let novo = request.resource.data;
+        let atual = resource.data;
+        return novo.keys().hasOnly(['anuncioId', 'origem', 'nome', 'nivel', 'mes', 'impressoes', 'cliques'])
+          && metricaCamposBasicosValidos()
+          && novo.anuncioId == atual.anuncioId
+          && novo.origem == atual.origem
+          && novo.mes == atual.mes
+          && novo.get('impressoes', 0) >= atual.get('impressoes', 0)
+          && novo.get('cliques', 0) >= atual.get('cliques', 0)
+          && (novo.get('impressoes', 0) + novo.get('cliques', 0))
+             == (atual.get('impressoes', 0) + atual.get('cliques', 0)) + 1;
       }
     }
 

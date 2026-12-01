@@ -30,6 +30,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 import { lerCache, gravarCache, limparCache } from "../core/cache-persistente.js";
+import { escolherPonderado } from "../core/anuncios-utils.js";
 
 const NOME_COLECAO = "patrocinadores";
 const CACHE_VALIDADE_MS = 5 * 60 * 1000;
@@ -61,7 +62,8 @@ function dentroDoPeriodoContratado(patrocinador, agora) {
 async function buscarPatrocinadorParaExibir() {
   const ativos = await buscarPatrocinadoresAtivos();
   if (ativos.length === 0) return null;
-  return ativos[Math.floor(Math.random() * ativos.length)];
+  // Ouro aparece mais que prata, que aparece mais que bronze (ver anuncios-utils.js).
+  return escolherPonderado(ativos);
 }
 
 // ============================================================

@@ -91,3 +91,23 @@ test("barra de abas: aba ativa e destino da aba Rota", async () => {
   assert.equal(com.find((a) => a.ativa).id, "inicio");
   assert.equal(com.find((a) => a.id === "rota").href, "/pages/minha-rota.html");
 });
+
+// ---------- anúncios ----------
+import { escolherPonderado, idDocumentoMetrica, calcularCtr, mesDe } from "../js/core/anuncios-utils.js";
+
+test("anúncios: sorteio ponderado respeita os pesos (ouro 3, prata 2, bronze 1)", () => {
+  const lista = [{ id: "o", nivel: "ouro" }, { id: "p", nivel: "prata" }, { id: "b", nivel: "bronze" }];
+  assert.equal(escolherPonderado(lista, () => 0).id, "o");
+  assert.equal(escolherPonderado(lista, () => 0.49).id, "o"); // 0.49*6 = 2.94 < 3
+  assert.equal(escolherPonderado(lista, () => 0.5).id, "p");  // 3.0
+  assert.equal(escolherPonderado(lista, () => 0.99).id, "b");
+  assert.equal(escolherPonderado([], () => 0), null);
+  assert.equal(escolherPonderado([{ id: "x" }], () => 0.9).id, "x"); // sem nível ainda aparece
+});
+
+test("anúncios: id mensal e taxa de cliques", () => {
+  assert.equal(idDocumentoMetrica("patrocinador", "ab/12", "2026-11"), "patrocinador_ab12_2026-11");
+  assert.equal(mesDe(new Date(2026, 10, 30)), "2026-11");
+  assert.equal(calcularCtr(200, 5), 2.5);
+  assert.equal(calcularCtr(0, 0), null);
+});

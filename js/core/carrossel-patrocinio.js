@@ -33,6 +33,7 @@
 import { buscarPoisAtivos } from "../data/pois-data.js";
 import { buscarPatrocinadoresAtivos } from "../data/patrocinadores-data.js";
 import { buscarConfiguracoes } from "../data/configuracoes-data.js";
+import { observarVisualizacao, observarClique } from "../data/anuncios-metricas-data.js";
 
 const INTERVALO_ROTACAO_MS = 6000;
 
@@ -81,6 +82,9 @@ async function coletarCandidatos(nivel, caminhoParaPonto) {
         !!poi.patrocinio?.imagemBannerUrl
     )
     .map((poi) => ({
+      id: poi.id,
+      origem: "local",
+      nivel,
       nome: poi.nome,
       imagemBannerUrl: poi.patrocinio.imagemBannerUrl,
       href: `${caminhoParaPonto}${poi.id}`,
@@ -91,6 +95,9 @@ async function coletarCandidatos(nivel, caminhoParaPonto) {
     patrocinadores
       .filter((p) => p.nivel === nivel && !!p.imagemBannerUrl)
       .map(async (p) => ({
+        id: p.id,
+        origem: "patrocinador",
+        nivel,
         nome: p.nome,
         imagemBannerUrl: p.imagemBannerUrl,
         href: await resolverDestinoAvulso(p, caminhoParaPonto),
@@ -239,6 +246,11 @@ function criarBannerEl(candidato) {
 
   wrapper.appendChild(imagem);
   wrapper.appendChild(selo);
+
+  // Páginas do carrossel que não estão à mostra ficam com hidden: o
+  // observador só dispara quando a página aparece de fato na tela.
+  observarVisualizacao(wrapper, candidato);
+  if (clicavel) observarClique(wrapper, candidato);
   return wrapper;
 }
 
