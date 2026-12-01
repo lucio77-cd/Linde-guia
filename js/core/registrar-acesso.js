@@ -18,7 +18,11 @@ import {
   doc, setDoc, increment,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+import { origemDaUrl, idAcessoOrigem } from "./origem-utils.js";
+
 const COLECAO_ACESSOS = "acessos_diarios";
+const COLECAO_ORIGEM = "acessos_origem";
+const CHAVE_ORIGEM = "linde-guia:origem-contada";
 const CHAVE_LOCAL = "linde-guia:acesso-contado-em";
 
 function jaContouHoje(dataChave) {
@@ -74,10 +78,50 @@ async function registrarAcesso() {
   }
 }
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", registrarAcesso, { once: true });
-} else {
-  registrarAcesso();
+/**
+ * Conta o acesso vindo de um link com "?origem=nome" (QR code de cartaz,
+ * por exemplo): 1 por aparelho, por origem, por dia. Só grava se o link
+ * trouxer uma origem válida. Guarda só o contador; nada pessoal.
+ */
+async function registrarOrigem() {
+  const origem = origemDaUrl(window.location.search);
+  if (!origem) return;
+
+  let dataChave = null;
+  try {
+    const agora = new Date();
+    dataChave = [
+      agora.getFullYear(),
+      String(agora.getMonth() + 1).padStart(2, "0"),
+      String(agora.getDate()).padStart(2, "0"),
+    ].join("-");
+
+    let contadas = {};
+    try { contadas = JSON.parse(localStorage.getItem(CHAVE_ORIGEM) || "{}") || {}; } catch { contadas = {}; }
+    if (contadas[origem] === dataChave) return;
+
+    await setDoc(
+      doc(db, COLECAO_ORIGEM, idAcessoOrigem(origem, dataChave)),
+      { origem, data: dataChave, total: increment(1) },
+      { merge: true }
+    );
+    // Só marca como contado depois de gravar: se falhar, a próxima visita tenta de novo.
+    contadas[origem] = dataChave;
+    try { localStorage.setItem(CHAVE_ORIGEM, JSON.stringify(contadas)); } catch { /* ok */ }
+  } catch (erro) {
+    console.warn("[registrar-acesso] Falha ao registrar origem (não afeta o usuário):", erro);
+  }
 }
 
-export { registrarAcesso };
+function iniciar() {
+  registrarAcesso();
+  registrarOrigem();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", iniciar, { once: true });
+} else {
+  iniciar();
+}
+
+export { registrarAcesso, registrarOrigem };

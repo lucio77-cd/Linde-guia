@@ -515,6 +515,14 @@
             <p class="dash-vazio">Carregando…</p>
           </div>
 
+          <details class="dash-cartao" open>
+            <summary>Acessos por QR code / link</summary>
+            <div class="dash-cartao__corpo">
+              <p class="dash-sub">Conta 1 acesso por aparelho por dia nos links com <code>?origem=nome</code>, como o QR do cartaz da parede (<code>?origem=parede</code>). Vale o período escolhido acima.</p>
+              <div id="origens-acessos"><p class="dash-vazio">Carregando…</p></div>
+            </div>
+          </details>
+
           <div class="dash-acoes">
             <button id="btn-compartilhar-resumo" type="button" class="btn btn--principal">Compartilhar resumo</button>
             <p id="compartilhar-status" class="form-ajuda" role="status"></p>
@@ -913,6 +921,7 @@
   <script type="module" src="../js/admin/admin-estatisticas.js"></script>
   <script type="module" src="../js/admin/admin-locais.js"></script>
   <script type="module" src="../js/admin/admin-patrocinadores.js"></script>
+  <script type="module" src="../js/admin/admin-origens.js"></script>
   <script type="module" src="../js/admin/admin-configuracoes.js"></script>
 
 </body>

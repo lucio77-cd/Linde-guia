@@ -111,3 +111,27 @@ test("anúncios: id mensal e taxa de cliques", () => {
   assert.equal(calcularCtr(200, 5), 2.5);
   assert.equal(calcularCtr(0, 0), null);
 });
+
+// ---------- origem do acesso (QR code) ----------
+import { sanitizarOrigem, origemDaUrl, idAcessoOrigem, somarPorOrigem } from "../js/core/origem-utils.js";
+
+test("origem: aceita só valor seguro", () => {
+  assert.equal(sanitizarOrigem(" Parede "), "parede");
+  assert.equal(sanitizarOrigem("<script>"), null);
+  assert.equal(sanitizarOrigem("a".repeat(31)), null);
+  assert.equal(sanitizarOrigem(null), null);
+  assert.equal(origemDaUrl("?origem=parede&x=1"), "parede");
+  assert.equal(origemDaUrl("?foo=1"), null);
+  assert.equal(idAcessoOrigem("parede", "2026-12-01"), "parede_2026-12-01");
+});
+
+test("origem: soma por origem e ordena", () => {
+  const r = somarPorOrigem([
+    { origem: "parede", data: "2026-12-01", total: 3 },
+    { origem: "parede", data: "2026-12-03", total: 2 },
+    { origem: "balcao", data: "2026-12-02", total: 9 },
+  ]);
+  assert.deepEqual(r.map((x) => [x.origem, x.total, x.ultimoDia]), [
+    ["balcao", 9, "2026-12-02"], ["parede", 5, "2026-12-03"],
+  ]);
+});
