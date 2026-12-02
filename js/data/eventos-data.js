@@ -21,6 +21,11 @@ import { db } from "../core/firebase-config.js";
 import {
   collection,
   getDocs,
+  addDoc,
+  setDoc,
+  deleteDoc,
+  doc,
+  deleteField,
   Timestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -108,6 +113,37 @@ async function buscarEventosAtivosNaData(dataReferencia) {
 }
 
 // ============================================================
+// ESCRITA — só o painel admin (as regras do Firestore exigem login admin)
+// "documento" vem de js/admin/eventos-form.js (datas como Date).
+// ============================================================
+// As regras do Firestore só aceitam data_fim como data (nunca null): sem
+// término, o campo é omitido (criar) ou removido (editar).
+function paraFirestore(documento, { editando = false } = {}) {
+  const { data_fim: fim, ...resto } = documento;
+  const saida = { ...resto, data_inicio: Timestamp.fromDate(documento.data_inicio) };
+  if (fim) saida.data_fim = Timestamp.fromDate(fim);
+  else if (editando) saida.data_fim = deleteField();
+  return saida;
+}
+
+async function criarEvento(documento) {
+  const ref = await addDoc(collection(db, NOME_COLECAO), paraFirestore(documento));
+  invalidarCache();
+  return ref.id;
+}
+
+async function atualizarEvento(id, documento) {
+  // merge: não apaga campos que o formulário não conhece (ex.: horario_funcionamento)
+  await setDoc(doc(db, NOME_COLECAO, id), paraFirestore(documento, { editando: true }), { merge: true });
+  invalidarCache();
+}
+
+async function removerEvento(id) {
+  await deleteDoc(doc(db, NOME_COLECAO, id));
+  invalidarCache();
+}
+
+// ============================================================
 // NORMALIZAÇÃO — Firestore -> formato interno do app
 // ============================================================
 function normalizarEvento(id, d) {
@@ -147,4 +183,7 @@ export {
   buscarEventoAtivoAgora,
   buscarEventosAtivosNaData,
   invalidarCache,
+  criarEvento,
+  atualizarEvento,
+  removerEvento,
 };

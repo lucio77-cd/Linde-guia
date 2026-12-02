@@ -215,3 +215,47 @@ test("proximidade: distância arredondada de 10 em 10 m", () => {
   assert.equal(formatarDistanciaCurta(0.084), "80 m");
   assert.equal(formatarDistanciaCurta(0.001), "10 m");
 });
+
+// ---------- eventos (formulário do admin) ----------
+import { montarDocumentoEvento, paraInputDatetime, situacaoDoEvento } from "../js/admin/eventos-form.js";
+
+const base = { nome: " Tirolerfest ", inicio: "2026-12-20T18:00", poiId: null, lat: "-27,0026", lng: "-51.4084" };
+
+test("eventos: monta o documento no formato da coleção", () => {
+  const r = montarDocumentoEvento({ ...base, fim: "2026-12-22T23:00", preco: "15,50", tags: ["cultura", "invalida"] });
+  assert.equal(r.erro, undefined);
+  const d = r.documento;
+  assert.equal(d.nome, "Tirolerfest");
+  assert.deepEqual(d.localizacao, { lat: -27.0026, lng: -51.4084 });
+  assert.equal(d.preco_estimado, 15.5);
+  assert.equal(d.duracao_media_visita_min, 60);
+  assert.deepEqual(d.tags_de_interesse, ["cultura"]);
+  assert.ok(d.data_inicio instanceof Date && d.data_fim instanceof Date);
+});
+
+test("eventos: usa as coordenadas do local escolhido", () => {
+  const r = montarDocumentoEvento({ ...base, poiId: "praca", poiLocalizacao: { lat: -27.1, lng: -51.5 }, lat: "", lng: "" });
+  assert.deepEqual(r.documento.localizacao, { lat: -27.1, lng: -51.5 });
+  assert.equal(r.documento.poi_relacionado, "praca");
+  assert.equal(r.documento.data_fim, null);
+});
+
+test("eventos: recusa dados inválidos com mensagem", () => {
+  assert.match(montarDocumentoEvento({ ...base, nome: " " }).erro, /nome/i);
+  assert.match(montarDocumentoEvento({ ...base, inicio: "" }).erro, /começa/i);
+  assert.match(montarDocumentoEvento({ ...base, fim: "2026-12-19T10:00" }).erro, /antes do início/i);
+  assert.match(montarDocumentoEvento({ ...base, lat: "", lng: "" }).erro, /local/i);
+  assert.match(montarDocumentoEvento({ ...base, lat: "200" }).erro, /limite/i);
+  assert.match(montarDocumentoEvento({ ...base, preco: "-1" }).erro, /preço/i);
+  assert.match(montarDocumentoEvento({ ...base, poiId: "x", poiLocalizacao: null }).erro, /coordenadas/i);
+});
+
+test("eventos: datetime-local e situação", () => {
+  assert.equal(paraInputDatetime(new Date(2026, 11, 20, 18, 5)), "2026-12-20T18:05");
+  assert.equal(paraInputDatetime(null), "");
+  const agora = new Date(2026, 11, 21, 12, 0);
+  assert.equal(situacaoDoEvento(new Date(2026, 11, 20), new Date(2026, 11, 22), agora), "em_andamento");
+  assert.equal(situacaoDoEvento(new Date(2026, 11, 25), null, agora), "proximo");
+  assert.equal(situacaoDoEvento(new Date(2026, 11, 1), new Date(2026, 11, 2), agora), "encerrado");
+  assert.equal(situacaoDoEvento(new Date(2026, 11, 1), null, agora), "em_andamento");
+});
