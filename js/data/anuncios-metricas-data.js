@@ -87,9 +87,12 @@ function observarVisualizacao(elemento, anuncio) {
  * (Local dentro do app), espera até 400 ms a gravação terminar antes de
  * navegar, senão o navegador cancelaria o envio.
  */
-function observarClique(link, anuncio) {
-  if (!link || !anuncio?.id) return;
+function observarClique(link, anuncioOuFuncao) {
+  if (!link || !anuncioOuFuncao) return;
   link.addEventListener("click", (evento) => {
+    // Função: banner que gira, o anúncio atual muda com o tempo.
+    const anuncio = typeof anuncioOuFuncao === "function" ? anuncioOuFuncao() : anuncioOuFuncao;
+    if (!anuncio?.id) return;
     const registro = somarContador(anuncio, "cliques");
     const novaAba = link.target === "_blank" || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.button === 1;
     if (novaAba || !link.href) return;

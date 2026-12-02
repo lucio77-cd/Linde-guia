@@ -34,6 +34,19 @@ function escolherPonderado(lista, aleatorio = Math.random) {
   return lista[lista.length - 1];
 }
 
+/**
+ * Ordem de rotação: todos os itens, sem repetir, com os de nível mais alto
+ * tendendo a vir primeiro (sorteio ponderado sem reposição). `aleatorio`
+ * é injetável para teste.
+ */
+function ordemPonderada(lista, aleatorio = Math.random) {
+  if (!Array.isArray(lista)) return [];
+  return lista
+    .map((item) => ({ item, chave: Math.pow(Math.max(aleatorio(), 1e-9), 1 / pesoDoNivel(item?.nivel)) }))
+    .sort((a, b) => b.chave - a.chave)
+    .map((x) => x.item);
+}
+
 /** "2026-11" a partir de uma data (usa o fuso local do aparelho). */
 function mesDe(data = new Date()) {
   const m = String(data.getMonth() + 1).padStart(2, "0");
@@ -55,4 +68,4 @@ function calcularCtr(impressoes, cliques) {
   return Math.round((cliques / impressoes) * 1000) / 10;
 }
 
-export { escolherPonderado, pesoDoNivel, mesDe, idDocumentoMetrica, calcularCtr, PESO_POR_NIVEL };
+export { escolherPonderado, ordemPonderada, pesoDoNivel, mesDe, idDocumentoMetrica, calcularCtr, PESO_POR_NIVEL };

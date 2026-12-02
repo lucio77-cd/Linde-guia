@@ -210,13 +210,22 @@ function montarCarrossel(container, grupos) {
     pontos[paginaAtual].setAttribute("aria-current", "true");
   }
 
-  const intervaloId = setInterval(() => {
+  // Não gira com "reduzir movimento" ligado; os pontinhos continuam servindo.
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+
+  // Pausa só com o MOUSE em cima do carrossel (quem usa mouse está lendo ou
+  // vai clicar) e com a aba escondida. No celular nunca pausa por toque, e
+  // ao tirar o mouse volta a girar (antes, passar o mouse nos pontinhos
+  // parava a rotação para sempre).
+  let pausado = false;
+  const raiz = trilha.closest(".carrossel-patrocinio") || trilha;
+  raiz.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") pausado = true; });
+  raiz.addEventListener("pointerleave", () => { pausado = false; });
+
+  setInterval(() => {
+    if (pausado || document.hidden) return;
     irParaPagina((paginaAtual + 1) % grupos.length);
   }, INTERVALO_ROTACAO_MS);
-
-  // Pausa a rotação automática enquanto a pessoa está interagindo com os
-  // pontinhos — evita a página trocar embaixo do dedo dela.
-  pontosContainer.addEventListener("pointerenter", () => clearInterval(intervaloId));
 }
 
 // candidato.href null = anúncio avulso sem link, banner só imagem, sem

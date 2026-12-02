@@ -93,7 +93,7 @@ test("barra de abas: aba ativa e destino da aba Rota", async () => {
 });
 
 // ---------- anúncios ----------
-import { escolherPonderado, idDocumentoMetrica, calcularCtr, mesDe } from "../js/core/anuncios-utils.js";
+import { escolherPonderado, ordemPonderada, idDocumentoMetrica, calcularCtr, mesDe } from "../js/core/anuncios-utils.js";
 
 test("anúncios: sorteio ponderado respeita os pesos (ouro 3, prata 2, bronze 1)", () => {
   const lista = [{ id: "o", nivel: "ouro" }, { id: "p", nivel: "prata" }, { id: "b", nivel: "bronze" }];
@@ -134,4 +134,13 @@ test("origem: soma por origem e ordena", () => {
   assert.deepEqual(r.map((x) => [x.origem, x.total, x.ultimoDia]), [
     ["balcao", 9, "2026-12-02"], ["parede", 5, "2026-12-03"],
   ]);
+});
+
+test("anúncios: ordem de rotação inclui todos, sem repetir, e ouro tende a vir antes", () => {
+  const lista = [{ id: "b", nivel: "bronze" }, { id: "o", nivel: "ouro" }, { id: "p", nivel: "prata" }];
+  const ordem = ordemPonderada(lista, () => 0.5);
+  assert.equal(ordem.length, 3);
+  assert.deepEqual(ordem.map((x) => x.id).sort(), ["b", "o", "p"]);
+  assert.equal(ordem[0].id, "o"); // mesmo sorteio para todos: o maior peso fica na frente
+  assert.deepEqual(ordemPonderada(null), []);
 });

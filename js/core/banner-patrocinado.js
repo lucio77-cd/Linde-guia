@@ -29,50 +29,83 @@
  *
  * Se não houver patrocinador ativo, o banner continua oculto.
  */
-import { buscarPatrocinadorParaExibir } from "../data/patrocinadores-data.js";
+import { buscarPatrocinadoresAtivos } from "../data/patrocinadores-data.js";
+import { ordemPonderada } from "./anuncios-utils.js";
 import { buscarConfiguracoes } from "../data/configuracoes-data.js";
 import { observarVisualizacao, observarClique } from "../data/anuncios-metricas-data.js";
+
+const INTERVALO_ROTACAO_MS = 6000;
 
 async function iniciarBannerPatrocinado(caminhoParaPonto = "ponto.html?id=") {
   const banner = document.getElementById("banner-patrocinado");
   if (!banner) return;
 
-  let patrocinador;
+  let ativos;
   try {
-    patrocinador = await buscarPatrocinadorParaExibir();
+    ativos = (await buscarPatrocinadoresAtivos()).filter((p) => !!p.imagemBannerUrl);
   } catch (erro) {
     console.warn("[banner-patrocinado] Não consegui carregar patrocinador:", erro);
     return;
   }
+  if (ativos.length === 0) return;
 
-  if (!patrocinador) return;
+  // Todos os anunciantes ativos entram na rotação; ouro tende a vir antes.
+  const ordem = ordemPonderada(ativos);
 
   const linkEl = document.getElementById("banner-patrocinado__link");
   const imagemEl = document.getElementById("banner-patrocinado__imagem");
-
   imagemEl.width = 1200;   // reserva o espaço (3:1) antes de a imagem chegar
   imagemEl.height = 400;
   imagemEl.decoding = "async";
-  imagemEl.src = patrocinador.imagemBannerUrl;
-  imagemEl.alt = patrocinador.nome;
 
-  const href = await resolverDestino(patrocinador, caminhoParaPonto);
+  let anuncioAtual = null;
+  let indice = 0;
+  let pausado = false;
+  let trocando = false;
 
-  if (href) {
-    linkEl.href = href;
-    linkEl.style.cursor = "";
-    linkEl.style.pointerEvents = "";
-  } else {
-    linkEl.removeAttribute("href");
-    linkEl.style.cursor = "default";
-    linkEl.style.pointerEvents = "none";
+  async function mostrar(patrocinador) {
+    const href = await resolverDestino(patrocinador, caminhoParaPonto);
+
+    imagemEl.src = patrocinador.imagemBannerUrl;
+    imagemEl.alt = patrocinador.nome;
+
+    if (href) {
+      linkEl.href = href;
+      linkEl.style.cursor = "";
+      linkEl.style.pointerEvents = "";
+    } else {
+      linkEl.removeAttribute("href");
+      linkEl.style.cursor = "default";
+      linkEl.style.pointerEvents = "none";
+    }
+
+    anuncioAtual = { id: patrocinador.id, origem: "patrocinador", nome: patrocinador.nome, nivel: patrocinador.nivel };
+    const primeiraVez = banner.hidden;
+    banner.hidden = false;
+    observarVisualizacao(banner, anuncioAtual);
+    return primeiraVez;
   }
 
-  banner.hidden = false;
+  await mostrar(ordem[0]);
+  observarClique(linkEl, () => anuncioAtual); // uma vez só: lê o anúncio que está na tela
 
-  const anuncio = { id: patrocinador.id, origem: "patrocinador", nome: patrocinador.nome, nivel: patrocinador.nivel };
-  observarVisualizacao(banner, anuncio);
-  if (href) observarClique(linkEl, anuncio);
+  if (ordem.length < 2) return; // um só anunciante: nada para girar
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+
+  // Pausa com o mouse em cima (para clicar com calma) e com a aba escondida.
+  banner.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") pausado = true; });
+  banner.addEventListener("pointerleave", () => { pausado = false; });
+
+  setInterval(async () => {
+    if (pausado || document.hidden || trocando) return;
+    trocando = true;
+    try {
+      indice = (indice + 1) % ordem.length;
+      await mostrar(ordem[indice]);
+    } finally {
+      trocando = false;
+    }
+  }, INTERVALO_ROTACAO_MS);
 }
 
 async function resolverDestino(patrocinador, caminhoParaPonto) {
