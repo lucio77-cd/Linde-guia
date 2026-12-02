@@ -227,6 +227,30 @@
     .carrossel-patrocinio__pontos { display: flex; justify-content: center; gap: 0.4rem; margin-top: 0.75rem; }
     .carrossel-patrocinio__ponto { width: 8px; height: 8px; border-radius: 50%; border: none; background: var(--creme-escuro); padding: 0; cursor: pointer; }
     .carrossel-patrocinio__ponto[aria-current="true"] { background: var(--borde); }
+
+    /* ===== "Perto de você" — anunciante próximo durante o passeio ===== */
+    .anuncio-perto {
+      margin-top: 1.25rem; padding: 1rem 1.125rem;
+      background: var(--branco, #FDFAF6); border: 1.5px solid var(--creme-escuro);
+      border-left: 4px solid var(--dourado); border-radius: var(--raio-grande, 16px);
+    }
+    .anuncio-perto[hidden] { display: none; }
+    .anuncio-perto__selo {
+      font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--tinta-suave); margin-bottom: 0.375rem;
+    }
+    .anuncio-perto__nome {
+      font-family: var(--fonte-display, 'Playfair Display', Georgia, serif);
+      font-size: 1.25rem; color: var(--tinta); margin: 0 0 0.25rem;
+    }
+    .anuncio-perto__info { font-size: 0.875rem; font-weight: 600; color: var(--verde); margin-bottom: 0.375rem; }
+    .anuncio-perto__texto { font-size: 0.9375rem; color: var(--tinta-suave); margin-bottom: 0.75rem; }
+    .anuncio-perto__acoes { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .anuncio-perto__acoes .botao { min-height: 44px; }
+    .anuncio-perto__fechar {
+      min-height: 44px; padding: 0 0.75rem; background: none; border: none;
+      color: var(--tinta-suave); font: inherit; font-size: 0.875rem; text-decoration: underline; cursor: pointer;
+    }
 </style>
 
   <link rel="stylesheet" href="../styles/barra-abas.css" />
@@ -324,6 +348,9 @@
           Cheguei
         </button>
       </div>
+
+      <!-- "Perto de você": anunciante a até 200 m, aberto agora (anuncio-proximo.js) -->
+      <aside id="card-anuncio-proximo" class="anuncio-perto" aria-label="Publicidade perto de você" hidden></aside>
 
       <div id="aviso-recalculo" class="aviso-recalculo" hidden aria-live="polite"></div>
     </section>

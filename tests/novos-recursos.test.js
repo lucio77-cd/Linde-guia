@@ -144,3 +144,74 @@ test("anúncios: ordem de rotação inclui todos, sem repetir, e ouro tende a vi
   assert.equal(ordem[0].id, "o"); // mesmo sorteio para todos: o maior peso fica na frente
   assert.deepEqual(ordemPonderada(null), []);
 });
+
+// ---------- anúncio por proximidade ----------
+import {
+  montarCandidatosProximidade, escolherAnuncioProximo, formatarDistanciaCurta,
+} from "../js/core/anuncios-proximidade.js";
+
+const AQUI = { lat: -27.0026, lng: -51.4084 };
+const aoLado = (metros) => ({ lat: AQUI.lat + metros / 111320, lng: AQUI.lng });
+const poi = (id, metros, extra = {}) => ({
+  id, nome: `Loja ${id}`, localizacao: aoLado(metros), ...extra,
+});
+// quarta-feira 2026-12-02, 15:00 (hora local do teste)
+const AGORA = new Date(2026, 11, 2, 15, 0).toISOString();
+
+test("proximidade: só ouro e prata, só lugares com patrocínio ativo", () => {
+  const pois = [
+    poi("a", 50, { patrocinio: { ativo: true, nivel: "ouro" } }),
+    poi("b", 50, { patrocinio: { ativo: true, nivel: "bronze" } }),
+    poi("c", 50, { patrocinio: { ativo: false, nivel: "ouro" } }),
+    poi("d", 50),
+  ];
+  assert.deepEqual(montarCandidatosProximidade({ pois }).map((c) => c.id), ["a"]);
+});
+
+test("proximidade: anúncio avulso com destino local entra, e o nível mais alto vence no mesmo lugar", () => {
+  const pois = [poi("sorv", 50, { patrocinio: { ativo: true, nivel: "prata" } })];
+  const patrocinadores = [
+    { id: "p1", nome: "Sorveteria", nivel: "ouro", tipoDestino: "local", poiIdDestino: "sorv" },
+    { id: "p2", nome: "Sem destino", nivel: "ouro", tipoDestino: "externo", linkDestino: "https://x.com" },
+  ];
+  const lista = montarCandidatosProximidade({ pois, patrocinadores });
+  assert.equal(lista.length, 1);
+  assert.equal(lista[0].nivel, "ouro");
+  assert.equal(lista[0].origem, "patrocinador");
+});
+
+test("proximidade: escolhe o mais perto dentro de 200 m e ignora longe, dispensado e parada da rota", () => {
+  const cands = montarCandidatosProximidade({
+    pois: [
+      poi("perto", 80, { patrocinio: { ativo: true, nivel: "prata" } }),
+      poi("pertinho", 30, { patrocinio: { ativo: true, nivel: "prata" } }),
+      poi("longe", 500, { patrocinio: { ativo: true, nivel: "ouro" } }),
+    ],
+  });
+  const base = { candidatos: cands, posicao: AQUI, agoraIso: AGORA };
+  assert.equal(escolherAnuncioProximo(base).candidato.id, "pertinho");
+  assert.equal(escolherAnuncioProximo({ ...base, idsDispensados: ["pertinho"] }).candidato.id, "perto");
+  assert.equal(escolherAnuncioProximo({ ...base, idsDaRota: ["pertinho", "perto"] }), null);
+  assert.equal(escolherAnuncioProximo({ ...base, posicao: null }), null);
+});
+
+test("proximidade: não mostra lugar fechado agora", () => {
+  const fechadoHoje = poi("f", 50, {
+    patrocinio: { ativo: true, nivel: "ouro" },
+    horarioFuncionamento: { quarta: { fechado: true } },
+  });
+  const abertoHoje = poi("o", 60, {
+    patrocinio: { ativo: true, nivel: "ouro" },
+    horarioFuncionamento: { quarta: { abre: "09:00", fecha: "18:00" } },
+  });
+  const r = escolherAnuncioProximo({
+    candidatos: montarCandidatosProximidade({ pois: [fechadoHoje, abertoHoje] }),
+    posicao: AQUI, agoraIso: AGORA,
+  });
+  assert.equal(r.candidato.id, "o");
+});
+
+test("proximidade: distância arredondada de 10 em 10 m", () => {
+  assert.equal(formatarDistanciaCurta(0.084), "80 m");
+  assert.equal(formatarDistanciaCurta(0.001), "10 m");
+});

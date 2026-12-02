@@ -55,6 +55,7 @@ import { criarMapaFocado } from "./mapa-rota.js";
 import { passeioStorage } from "../core/passeio-storage.js";
 import { obterCuriosidade } from "../core/curiosidade.js";
 import { calcularProgresso } from "../core/progresso-selos.js";
+import { atualizarAnuncioProximo } from "./anuncio-proximo.js";
 import { mostrarRecompensa } from "../core/recompensa-selos.js";
 
 const CHAVE_INDEX = "linde-guia:parada-atual-index";
@@ -109,6 +110,13 @@ function iniciarModoEmRota() {
       if (paradaNoMapa) atualizarMapaEmRota(paradaNoMapa);
     });
   }
+
+  // Voltou ao app (saiu da loja, bloqueou a tela): relê a posição, no máximo 1x por minuto.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden || !paradaNoMapa) return;
+    if (Date.now() - ultimaLeituraDePosicaoEm < 60000) return;
+    atualizarMapaEmRota(paradaNoMapa);
+  });
 
   document.getElementById("btn-nao-continuar").addEventListener("click", finalizarPasseio);
   document.getElementById("btn-sim-continuar").addEventListener("click", gerarProximoCapitulo);
@@ -414,6 +422,7 @@ function definirIndiceAtual(indice) {
 // ============================================================
 function desenharParadaAtual(rota, indice) {
   const parada = rota.paradas[indice];
+  idsDasParadasDaRota = (rota.paradas || []).map((p) => p.id).filter(Boolean);
 
   if (!parada) {
     preencherResumoFinal();
@@ -466,6 +475,8 @@ function desenharParadaAtual(rota, indice) {
 let mapaFocado = null;
 let paradaNoMapa = null;
 let polylineNoMapa = null;
+let idsDasParadasDaRota = [];
+let ultimaLeituraDePosicaoEm = 0;
 let leituraDePosicaoEmAndamento = false;
 
 // Posição uma vez só, precisão normal (economiza bateria), sem cache velho.
@@ -507,6 +518,10 @@ async function atualizarMapaEmRota(parada) {
     if (paradaNoMapa !== parada) return;
 
     mapaFocado.atualizar(parada.localizacao, posicao, parada.nome, polylineNoMapa);
+
+    // "Perto de você": usa a posição que acabamos de ler (sem outra leitura de GPS).
+    ultimaLeituraDePosicaoEm = Date.now();
+    atualizarAnuncioProximo(posicao, { idsDaRota: idsDasParadasDaRota }).catch(() => {});
 
     if (!infoEl) return;
 
