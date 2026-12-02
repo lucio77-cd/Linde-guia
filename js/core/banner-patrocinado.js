@@ -54,8 +54,8 @@ async function iniciarBannerPatrocinado(caminhoParaPonto = "ponto.html?id=") {
 
   const linkEl = document.getElementById("banner-patrocinado__link");
   const imagemEl = document.getElementById("banner-patrocinado__imagem");
-  imagemEl.width = 1200;   // reserva o espaço (3:1) antes de a imagem chegar
-  imagemEl.height = 400;
+  // Não definir width/height aqui: o atributo "height" vira altura fixa em CSS e
+  // anula o aspect-ratio 3:1 das páginas (o banner ficava quase quadrado no celular).
   imagemEl.decoding = "async";
 
   let anuncioAtual = null;
