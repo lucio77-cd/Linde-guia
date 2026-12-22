@@ -67,6 +67,7 @@ function iniciarAdminLocais() {
   configurarAtalhosHorario();
   configurarPrioridadeCondicional();
   configurarBuscaEndereco();
+  configurarBuscaLugar();
   configurarAvisoDistanciaManual();
   configurarPatrocinio();
 
@@ -504,6 +505,47 @@ function configurarBuscaEndereco() {
   });
 }
 
+// ============================================================
+// VÍNCULO COM O GOOGLE — guarda só o place_id (/api/buscar-lugar).
+// ============================================================
+function configurarBuscaLugar() {
+  const botao = document.getElementById("btn-buscar-lugar");
+  const lista = document.getElementById("lugares-google");
+
+  botao.addEventListener("click", async () => {
+    const nome = document.getElementById("campo-nome").value.trim();
+    if (!nome) { lista.textContent = "Preencha o nome primeiro."; return; }
+    lista.textContent = "Buscando...";
+
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      const resposta = await fetch("/api/buscar-lugar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ nome }),
+      });
+      const dados = await resposta.json();
+      if (!resposta.ok) { lista.textContent = dados.erro || "Não consegui buscar."; return; }
+      if (dados.lugares.length === 0) { lista.textContent = "Nada encontrado no Google."; return; }
+
+      lista.replaceChildren(...dados.lugares.map((lugar) => {
+        const opcao = document.createElement("button");
+        opcao.type = "button";
+        opcao.className = "btn btn--secundario";
+        opcao.textContent = `${lugar.nome} — ${lugar.endereco}`;
+        opcao.addEventListener("click", () => {
+          document.getElementById("campo-place-id").value = lugar.id;
+          lista.textContent = `Escolhido: ${lugar.nome}. Toque em salvar.`;
+        });
+        return opcao;
+      }));
+    } catch (erro) {
+      console.error("[admin-locais] Erro ao buscar lugar:", erro);
+      lista.textContent = "Erro ao buscar.";
+    }
+  });
+}
+
 // Chama o endpoint protegido (só admin logado). Devolve null se falhar.
 async function geocodificarNoServidor(endereco) {
   try {
@@ -659,6 +701,7 @@ function abrirModal(poi) {
   const grupoRefeicoesEl = document.getElementById("grupo-refeicoes-servidas");
 
   erroEl.hidden = true;
+  document.getElementById("lugares-google").replaceChildren();
 
   if (poi) {
     titulo.textContent = "Editar local";
@@ -676,6 +719,7 @@ function abrirModal(poi) {
     document.getElementById("campo-curiosidade").value = poi.curiosidade || "";
     document.getElementById("campo-instagram").value = poi.instagram || "";
     document.getElementById("campo-whatsapp").value  = poi.whatsapp || "";
+    document.getElementById("campo-place-id").value  = poi.googlePlaceId || "";
     document.getElementById("endereco-status").textContent = "";
     document.getElementById("endereco-status").dataset.tipo = "";
 
@@ -716,6 +760,7 @@ function abrirModal(poi) {
     document.getElementById("campo-curiosidade").value = "";
     document.getElementById("campo-instagram").value = "";
     document.getElementById("campo-whatsapp").value  = "";
+    document.getElementById("campo-place-id").value  = "";
     document.getElementById("endereco-status").textContent = "";
     document.getElementById("endereco-status").dataset.tipo = "";
     preencherPatrocinioNoFormulario(null);
@@ -761,6 +806,7 @@ async function salvarLocal(e) {
     instagram:            document.getElementById("campo-instagram").value.trim().replace(/^@/, ""),
     whatsapp:             document.getElementById("campo-whatsapp").value.trim().replace(/\D/g, ""),
     patrocinio:           lerPatrocinioDoFormulario(),
+    googlePlaceId:        document.getElementById("campo-place-id").value.trim(),
   };
 
   if (categoria === "gastronomia") {

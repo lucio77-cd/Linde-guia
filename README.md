@@ -26,7 +26,7 @@ Guia turístico de Treze Tílias (SC). O visitante informa horário, refeições
 | Nome | Para quê |
 |---|---|
 | `GEMINI_API_KEY` | Curadoria da rota e relatório (`api/curar-capitulo`, `api/gerar-relatorio`) |
-| `GOOGLE_MAPS_API_KEY` | Tempo de caminhada e geocodificação. Habilite **Directions API** e **Geocoding API** |
+| `GOOGLE_MAPS_API_KEY` | Tempo de caminhada e geocodificação. Habilite **Directions API**, **Geocoding API** e **Places API (New)** (horários automáticos) |
 | `FIREBASE_PROJECT_ID` | Validação do login do admin nas funções `/api` |
 
 Restrinja a chave do Google Maps no Google Cloud (só as APIs usadas) e crie um alerta de orçamento.

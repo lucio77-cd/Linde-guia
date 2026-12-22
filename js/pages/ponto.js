@@ -9,6 +9,7 @@
  */
 import { buscarPoiPorId } from "../data/pois-data.js";
 import { alternarFavorito, ehFavorito } from "../core/favoritos-local.js";
+import { estaAbertoNoHorario } from "../engine/motor-rota.js";
 
 const NOMES_DIAS = {
   domingo: "Domingo", segunda: "Segunda", terca: "Terça", quarta: "Quarta",
@@ -62,6 +63,7 @@ function desenharLocal(poi) {
   desenharBotaoMapa(poi);
   desenharContato(poi);
   desenharBotaoFavoritar(poi);
+  atualizarComGoogle(poi);
 }
 
 // ============================================================
@@ -83,23 +85,69 @@ function desenharStatusAgora(poi) {
     return;
   }
 
-  const aberto = estaAbertoAgora(poi.horarioFuncionamento);
+  if (!poi.horarioFuncionamento) {
+    delete el.dataset.aberto;
+    textoEl.textContent = "Horário não informado";
+    return;
+  }
+
+  // Mesma regra do motor de rotas (respeita pausa de almoço e virada de meia-noite).
+  const agora = new Date();
+  const aberto = estaAbertoNoHorario(poi, agora, agora);
   el.dataset.aberto = String(aberto);
   textoEl.textContent = aberto ? "Aberto agora" : "Fechado agora";
 }
 
-function estaAbertoAgora(horarioFuncionamento) {
-  if (!horarioFuncionamento) return true; // sem dado cadastrado, não afirma que está fechado
+// ============================================================
+// HORÁRIO AO VIVO DO GOOGLE — substitui o manual quando o local está
+// vinculado (googlePlaceId). Se falhar, o horário manual continua na tela.
+// Status definido no admin (em reforma / fechado) sempre tem prioridade.
+// ============================================================
+async function atualizarComGoogle(poi) {
+  if (!poi.googlePlaceId) return;
+  if (poi.statusOperacional === "em_reforma" || poi.statusOperacional === "fechado_temporariamente") return;
 
-  const agora = new Date();
-  const dia = ORDEM_DIAS[agora.getDay()];
-  const janela = horarioFuncionamento[dia];
-  if (!janela || janela.fechado) return false;
+  try {
+    const resposta = await fetch(`/api/horario-google?id=${encodeURIComponent(poi.id)}`);
+    if (!resposta.ok) return;
+    const dados = await resposta.json();
+    if (!dados.disponivel) return;
+    desenharGoogle(dados);
+  } catch (erro) {
+    console.warn("[ponto] Horário do Google indisponível:", erro);
+  }
+}
 
-  const minutosAgora = agora.getHours() * 60 + agora.getMinutes();
-  const [abreH, abreM] = (janela.abre || "00:00").split(":").map(Number);
-  const [fechaH, fechaM] = (janela.fecha || "23:59").split(":").map(Number);
-  return minutosAgora >= abreH * 60 + abreM && minutosAgora <= fechaH * 60 + fechaM;
+function desenharGoogle(dados) {
+  const el = document.getElementById("status-agora");
+  const textoEl = document.getElementById("status-agora-texto");
+  const fechados = { CLOSED_TEMPORARILY: "Fechado temporariamente", CLOSED_PERMANENTLY: "Fechado permanentemente" };
+
+  if (dados.abertoAgora === null) {
+    delete el.dataset.aberto;
+    textoEl.textContent = "Horário não informado";
+  } else {
+    el.dataset.aberto = String(dados.abertoAgora);
+    textoEl.textContent = fechados[dados.situacao] || (dados.abertoAgora ? "Aberto agora" : "Fechado agora");
+  }
+
+  // Sem semana no Google, mantém a lista manual.
+  const container = document.getElementById("lista-horarios");
+  if (dados.semana.length > 0) {
+    container.innerHTML = "";
+    dados.semana.forEach((texto) => container.appendChild(criarTexto("linha-horario", texto)));
+  }
+  const fonte = ["Fonte: Google Maps", ...dados.atribuicoes].join(" · ");
+  const credito = criarTexto("linha-horario", fonte);
+  credito.setAttribute("translate", "no");
+  container.appendChild(credito);
+}
+
+function criarTexto(classe, texto) {
+  const div = document.createElement("div");
+  div.className = classe;
+  div.textContent = texto;
+  return div;
 }
 
 function desenharHorarios(poi) {
@@ -130,6 +178,7 @@ function desenharBotaoMapa(poi) {
     return;
   }
   btn.href = `https://www.google.com/maps/dir/?api=1&destination=${poi.localizacao.lat},${poi.localizacao.lng}&travelmode=walking`;
+  if (poi.googlePlaceId) btn.href += `&destination_place_id=${encodeURIComponent(poi.googlePlaceId)}`;
 }
 
 // ============================================================
