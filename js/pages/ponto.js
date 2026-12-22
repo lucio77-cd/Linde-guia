@@ -100,17 +100,21 @@ function desenharStatusAgora(poi) {
 
 // ============================================================
 // HORÁRIO AO VIVO DO GOOGLE — substitui o manual quando o local está
-// vinculado (googlePlaceId). Se falhar, o horário manual continua na tela.
+// encontrado no Google. Se falhar, o horário manual continua na tela.
 // Status definido no admin (em reforma / fechado) sempre tem prioridade.
 // ============================================================
 async function atualizarComGoogle(poi) {
-  if (!poi.googlePlaceId) return;
   if (poi.statusOperacional === "em_reforma" || poi.statusOperacional === "fechado_temporariamente") return;
 
   try {
     const resposta = await fetch(`/api/horario-google?id=${encodeURIComponent(poi.id)}`);
     if (!resposta.ok) return;
     const dados = await resposta.json();
+    // "Como chegar" abre o cadastro do local no Google quando ele foi encontrado.
+    const btn = document.getElementById("btn-como-chegar");
+    if (dados.placeId && !poi.googlePlaceId) {
+      btn.href += `&destination_place_id=${encodeURIComponent(dados.placeId)}`;
+    }
     if (!dados.disponivel) return;
     desenharGoogle(dados);
   } catch (erro) {
