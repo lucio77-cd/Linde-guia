@@ -42,6 +42,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 import { lerCache, gravarCache, limparCache } from "../core/cache-persistente.js";
+import { ehEspacoAberto } from "../core/espaco-aberto.js";
 
 const NOME_COLECAO = "pois";
 
@@ -196,7 +197,9 @@ function normalizarPoi(id, dadosFirestore) {
     googlePlaceId: dadosFirestore.google_place_id || "",
     fotos: dadosFirestore.fotos || [],
     localizacao: normalizarLocalizacao(dadosFirestore.localizacao),
-    horarioFuncionamento: dadosFirestore.horario_funcionamento || dadosFirestore.horarioFuncionamento || null,
+    horarioFuncionamento: ehEspacoAberto(dadosFirestore)
+      ? null
+      : dadosFirestore.horario_funcionamento || dadosFirestore.horarioFuncionamento || null,
     precoEstimado: Number(dadosFirestore.preco_estimado ?? dadosFirestore.precoEstimado ?? 0),
     duracaoMediaVisitaMin: Number(
       dadosFirestore.duracao_media_visita_min ?? dadosFirestore.duracaoMediaVisitaMin ?? 30
