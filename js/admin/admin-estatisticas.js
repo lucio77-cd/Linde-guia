@@ -21,6 +21,7 @@ import {
 import {
   analisar, intervaloDoPeriodo, agruparSerie, montarTextoResumo, montarResumoParaIA,
   DIAS_SEMANA,
+  agregarFunilPatrocinio, ehCriacaoRota,
 } from "./admin-analise.js";
 
 const CHAVE_PERIODO = "linde-guia:admin-periodo";
@@ -123,11 +124,12 @@ async function carregarDados(periodo, forcar) {
   const desdeNecessario = periodo === "tudo" ? null : desde;
   if (!forcar && cacheCobre(desdeNecessario)) return cache.dados;
 
-  const [rotas, checkins, acessos, pois] = await Promise.all([
+  const [rotas, checkins, acessos, pois, eventosPatrocinio] = await Promise.all([
     lerPorData("rotas_criadas", "criadoEm", desdeNecessario),
     lerPorData("checkins", "checkinEm", desdeNecessario),
     lerAcessos(desdeNecessario),
     lerPois(),
+    lerPorData("eventos_patrocinio", "criadoEm", desdeNecessario),
   ]);
 
   const falhas = [];
@@ -138,10 +140,11 @@ async function carregarDados(periodo, forcar) {
 
   const dados = {
     acessos: acessos.itens,
-    criacoes: rotas.itens.filter((r) => r.tipoEvento !== "finalizacao"),
+    criacoes: rotas.itens.filter(ehCriacaoRota),
     finalizacoes: rotas.itens.filter((r) => r.tipoEvento === "finalizacao"),
     checkins: checkins.itens,
     pois: pois.itens,
+    eventosPatrocinio: eventosPatrocinio.itens,
     falhas,
   };
 
@@ -166,6 +169,10 @@ async function atualizar({ forcar = false } = {}) {
   try {
     const dados = await carregarDados(periodoAtual, forcar);
     analiseAtual = analisar(dados, periodoAtual);
+    analiseAtual.funilPatrocinio = agregarFunilPatrocinio(
+      dados.eventosPatrocinio || [],
+      Object.fromEntries((dados.pois || []).map((poi) => [poi.id, poi.nome]))
+    );
     ultimoResumoParaIA = montarResumoParaIA(analiseAtual);
     desenharAviso(dados.falhas);
     desenharTudo(analiseAtual);
@@ -215,6 +222,7 @@ function desenharTudo(a) {
     cartao("Movimento por dia", blocoSerie(a), { aberto: true }),
     cartao("Sugerido x visitado, por local", blocoOfertaVisita(a), { aberto: true }),
     cartao("Patrocinadores", blocoPatrocinados(a), { aberto: a.patrocinados.length > 0 }),
+    cartao("Funil por patrocinador", blocoFunilPatrocinio(a), { aberto: true }),
     cartao("Locais nunca sugeridos", blocoNuncaSugeridos(a), { aberto: a.nuncaSugeridos.length > 0 }),
     cartao("Quando as pessoas montam rotas", blocoCalor(a)),
     cartao("O que pedem x o que visitam", blocoDemanda(a)),
@@ -491,3 +499,18 @@ async function gerarRelatorioComIA() {
   }
 }
 
+
+// ---------- Funil por patrocinador (eventos granulares) ----------
+function blocoFunilPatrocinio(a) {
+  const linhas = a.funilPatrocinio || [];
+  if (linhas.length === 0) {
+    return vazio("Ainda sem eventos granulares neste período. Eles começam a ser gravados quando as regras novas do Firestore forem publicadas.");
+  }
+  const corpo = linhas.map((l) => `
+    <li class="rank-item">
+      <span class="rank-item__nome">${escaparHtml(l.nome)}${l.nivel ? ` <small>(${escaparHtml(l.nivel)})</small>` : ""}</span>
+      <span class="rank-item__nums">${Number(l.impressao)} impressões · ${Number(l.clique)} cliques (${Number(l.taxaCliquePct)}%) · ${Number(l.contatos)} contatos/direções · ${Number(l.checkin)} check-ins · ${Number(l.parada_pulada)} puladas</span>
+    </li>`).join("");
+  return `<ul class="rank-lista">${corpo}</ul>
+    <p class="dash-rodape">Impressão → clique → contato (WhatsApp/Instagram/direções) → check-in. Contagem anônima, por período selecionado.</p>`;
+}

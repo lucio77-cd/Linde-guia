@@ -43,6 +43,7 @@ import {
 
 import { lerCache, gravarCache, limparCache } from "../core/cache-persistente.js";
 import { ehEspacoAberto } from "../core/espaco-aberto.js";
+import { normalizarUtilidade } from "../core/utilidade-local.js";
 
 const NOME_COLECAO = "pois";
 
@@ -218,6 +219,10 @@ function normalizarPoi(id, dadosFirestore) {
     // Patrocínio do local (carrossel/banner por nível): { nivel, ativo,
     // imagemBannerUrl }. null = local sem patrocínio.
     patrocinio: dadosFirestore.patrocinio || null,
+    utilidade: normalizarUtilidade(dadosFirestore.utilidade),
+    atualizadoEm: dadosFirestore.atualizadoEm?.toDate
+      ? dadosFirestore.atualizadoEm.toDate().toISOString()
+      : dadosFirestore.atualizadoEm || null,
   };
 }
 
@@ -259,6 +264,8 @@ function desnormalizarPoi(poi) {
     // eram descartados aqui e o admin "salvava" sem erro mas perdia o dado.
     refeicoesServidas: poi.refeicoesServidas,
     patrocinio: poi.patrocinio,
+    utilidade: normalizarUtilidade(poi.utilidade),
+    atualizadoEm: poi.atualizadoEm,
   };
 
   // O Firestore rejeita a escrita inteira se qualquer campo vier `undefined`

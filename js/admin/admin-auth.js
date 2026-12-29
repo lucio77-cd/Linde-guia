@@ -23,12 +23,16 @@
  * Se precisar trocar a senha depois, isso é feito direto no Firebase
  * Console (Authentication > Users), sem precisar editar código.
  */
-import { auth } from "../core/firebase-config.js";
+import { auth, db } from "../core/firebase-config.js";
 import {
   signInWithEmailAndPassword,
   onAuthStateChanged,
   signOut,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  doc,
+  getDoc,
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // E-mail da conta de administrador criada no Firebase Auth (passo 2 do
 // setup acima). Se a sua conta usa outro e-mail, troque aqui — o README
@@ -45,10 +49,24 @@ function iniciarAuth() {
   // existe uma sessão válida (login anterior, ainda não expirado), libera
   // direto sem pedir senha de novo. Se não tem sessão, fica na tela de
   // senha até o submit abaixo logar com sucesso.
-  onAuthStateChanged(auth, (usuario) => {
-    if (usuario) {
-      liberarAcesso();
+  onAuthStateChanged(auth, async (usuario) => {
+    if (!usuario) return;
+    // Sessão válida não basta: só libera a tela se existir o documento
+    // usuarios_admin/{uid} (mesmo critério do ehAdmin() nas regras).
+    // Sem isso, qualquer conta criada no Auth enxergaria o painel
+    // (os dados continuam protegidos pelas regras, mas a interface não).
+    try {
+      const registro = await getDoc(doc(db, "usuarios_admin", usuario.uid));
+      if (registro.exists()) {
+        liberarAcesso();
+        return;
+      }
+      console.warn("[admin-auth] Usuário sem registro em usuarios_admin.");
+    } catch (erro) {
+      console.error("[admin-auth] Não consegui conferir usuarios_admin:", erro);
     }
+    erroEl.hidden = false;
+    await signOut(auth).catch(() => {});
   });
 
   document.getElementById("btn-sair")?.addEventListener("click", async () => {

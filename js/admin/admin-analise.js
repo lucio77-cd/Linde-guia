@@ -15,6 +15,8 @@
  *  - Oferecido x visitado casa por NOME do local (rotas_criadas não guarda id).
  */
 
+import { chaveDiaBrasilia } from "../core/data-brasilia.js";
+
 const MS_DIA = 24 * 60 * 60 * 1000;
 
 export const LABEL_REFEICAO = { cafeDaManha: "Café da manhã", almoco: "Almoço", tarde: "Lanche da tarde", janta: "Janta" };
@@ -30,15 +32,11 @@ const INTERESSE_PARA_CATEGORIA = {
 };
 
 // ============================================================
-// DATAS (sempre no horário LOCAL — toISOString() usa UTC e jogava o
-// movimento da noite no dia seguinte)
+// DATAS (sempre no fuso America/Sao_Paulo — o dia do painel é o dia de
+// Treze Tílias, não o do aparelho de quem lê nem o UTC)
 // ============================================================
 export function chaveDia(data) {
-  return [
-    data.getFullYear(),
-    String(data.getMonth() + 1).padStart(2, "0"),
-    String(data.getDate()).padStart(2, "0"),
-  ].join("-");
+  return chaveDiaBrasilia(data);
 }
 
 function dataDaChave(chave) {
@@ -47,9 +45,9 @@ function dataDaChave(chave) {
 }
 
 function somarDias(chave, n) {
-  const d = dataDaChave(chave);
-  d.setDate(d.getDate() + n);
-  return chaveDia(d);
+  const [a, m, d] = chave.split("-").map(Number);
+  const data = new Date(Date.UTC(a, m - 1, d + n));
+  return data.toISOString().slice(0, 10);
 }
 
 export function rotuloDia(chave) {
@@ -543,4 +541,42 @@ export function montarResumoParaIA(a) {
     patrocinados: a.patrocinados.map((p) => ({ nivel: p.nivel, vezesSugerido: p.oferecido, visitas: p.visitas })),
     observacao: "A contagem atual estima visitantes (aparelhos), uma vez por aparelho por dia. Dias anteriores à mudança podem contar carregamentos de página e não são diretamente comparáveis. Não chamar de pessoas. Concluídas/criadas é aproximação.",
   };
+}
+
+// ============================================================
+// FUNIL POR PATROCINADOR/LOCAL (eventos_patrocinio)
+// ============================================================
+export function ehCriacaoRota(registro) {
+  return !registro?.tipoEvento || registro.tipoEvento === "criacao";
+}
+
+const ETAPAS_FUNIL = ["impressao", "clique", "whatsapp", "instagram", "direcoes", "checkin", "parada_pulada"];
+
+/**
+ * Agrega eventos granulares por local/patrocinador.
+ * nomesPorId: { [poiId|patrocinadorId]: nome } pra exibição.
+ */
+export function agregarFunilPatrocinio(eventos, nomesPorId = {}) {
+  const porChave = new Map();
+  for (const evento of eventos || []) {
+    const id = evento?.poiId || evento?.patrocinadorId;
+    if (!id || !ETAPAS_FUNIL.includes(evento.tipoEvento)) continue;
+    if (!porChave.has(id)) {
+      porChave.set(id, {
+        id, nome: nomesPorId[id] || id, nivel: evento.nivel || null,
+        impressao: 0, clique: 0, whatsapp: 0, instagram: 0,
+        direcoes: 0, checkin: 0, parada_pulada: 0,
+      });
+    }
+    const linha = porChave.get(id);
+    linha[evento.tipoEvento] += 1;
+    if (!linha.nivel && evento.nivel) linha.nivel = evento.nivel;
+  }
+  return [...porChave.values()]
+    .map((linha) => ({
+      ...linha,
+      contatos: linha.whatsapp + linha.instagram + linha.direcoes,
+      taxaCliquePct: percentual(linha.clique, linha.impressao),
+    }))
+    .sort((a, b) => b.impressao - a.impressao || b.clique - a.clique);
 }

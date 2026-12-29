@@ -6,8 +6,15 @@
   <meta name="theme-color" content="#8B1A1A" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <title>Eventos — Linde Guia</title>
-  <meta name="description" content="Festivais, música típica e tradições em Treze Tílias." />
+  <title>Eventos em Treze Tílias (SC): festas e tradições | Linde Guia</title>
+  <meta name="description" content="Festivais, música típica e tradições austríacas em Treze Tílias, Santa Catarina. Veja o que está acontecendo na cidade." />
+  <link rel="canonical" href="https://linde-guia.vercel.app/eventos" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="pt_BR" />
+  <meta property="og:title" content="Eventos em Treze Tílias (SC): festas e tradições | Linde Guia" />
+  <meta property="og:description" content="Festivais, música típica e tradições austríacas em Treze Tílias, Santa Catarina. Veja o que está acontecendo na cidade." />
+  <meta property="og:url" content="https://linde-guia.vercel.app/eventos" />
+  <meta property="og:image" content="https://linde-guia.vercel.app/fotos-hero/1.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
@@ -96,6 +103,12 @@
 </style>
 
   <link rel="stylesheet" href="../styles/barra-abas.css" />
+
+  <link rel="alternate" hreflang="pt-BR" href="https://linde-guia.vercel.app/eventos" />
+  <link rel="alternate" hreflang="de" href="https://linde-guia.vercel.app/eventos?lang=de" />
+  <link rel="alternate" hreflang="en" href="https://linde-guia.vercel.app/eventos?lang=en" />
+  <link rel="alternate" hreflang="es" href="https://linde-guia.vercel.app/eventos?lang=es" />
+  <link rel="alternate" hreflang="x-default" href="https://linde-guia.vercel.app/eventos" />
 </head>
 <body>
 
@@ -125,7 +138,7 @@
 
 
   <div class="cabecalho-pagina">
-    <h1 class="cabecalho-pagina__titulo">Eventos em Treze Tílias</h1>
+    <h1 class="cabecalho-pagina__titulo" data-i18n="eventos.titulo">Eventos em Treze Tílias</h1>
     <p class="cabecalho-pagina__subtitulo">Festivais, música típica e as tradições que mantêm nossa cultura viva.</p>
   </div>
 
@@ -148,5 +161,6 @@
   </script>
   <script type="module" src="../js/core/registrar-acesso.js"></script>
   <script type="module" src="../js/core/barra-abas.js"></script>
+  <script type="module" src="../js/core/i18n.js"></script>
 </body>
 </html>

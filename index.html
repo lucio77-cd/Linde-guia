@@ -6,14 +6,16 @@
   <meta name="theme-color" content="#8B1A1A" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <title>O que fazer em Treze Tílias (SC): roteiro a pé | Linde Guia</title>
+  <meta name="description" content="Monte seu passeio a pé por Treze Tílias, em Santa Catarina: roteiro com o seu tempo, suas refeições e o que está aberto agora. Guia gratuito, sem cadastro." />
+  <link rel="canonical" href="https://linde-guia.vercel.app/" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="pt_BR" />
-  <meta property="og:title" content="Linde Guia — Treze Tílias" />
-  <meta property="og:description" content="Monte seu passeio por Treze Tílias: automático ou do seu jeito, com o horário e as refeições que você quiser." />
+  <meta property="og:title" content="O que fazer em Treze Tílias (SC): roteiro a pé | Linde Guia" />
+  <meta property="og:description" content="Monte seu passeio a pé por Treze Tílias, em Santa Catarina: roteiro com o seu tempo, suas refeições e o que está aberto agora. Guia gratuito, sem cadastro." />
+  <meta property="og:url" content="https://linde-guia.vercel.app/" />
   <meta property="og:image" content="https://linde-guia.vercel.app/fotos-hero/1.jpg" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <title>Linde Guia — Treze Tílias</title>
-  <meta name="description" content="Monte seu passeio por Treze Tílias: automático ou do seu jeito, com o horário e as refeições que você quiser." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
@@ -664,6 +666,13 @@
 </style>
 
   <link rel="stylesheet" href="styles/barra-abas.css" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "Linde Guia", "url": "https://linde-guia.vercel.app/", "inLanguage": "pt-BR", "description": "Guia turístico gratuito de Treze Tílias (SC) que monta roteiro a pé com o tempo e as refeições do visitante."}, {"@type": "TouristDestination", "name": "Treze Tílias", "url": "https://linde-guia.vercel.app/", "address": {"@type": "PostalAddress", "addressLocality": "Treze Tílias", "addressRegion": "SC", "addressCountry": "BR"}}]}</script>
+
+  <link rel="alternate" hreflang="pt-BR" href="https://linde-guia.vercel.app/" />
+  <link rel="alternate" hreflang="de" href="https://linde-guia.vercel.app/?lang=de" />
+  <link rel="alternate" hreflang="en" href="https://linde-guia.vercel.app/?lang=en" />
+  <link rel="alternate" hreflang="es" href="https://linde-guia.vercel.app/?lang=es" />
+  <link rel="alternate" hreflang="x-default" href="https://linde-guia.vercel.app/" />
 </head>
 <body>
 
@@ -723,25 +732,15 @@
     <!-- ===== HERO ===== -->
     <section class="hero">
       <div class="hero__lado-texto">
-        <p class="hero__eyebrow">Roteiro personalizado · Treze Tílias, SC</p>
-        <h1 class="hero__titulo">
-          Uma cidade tirolesa,<br/>
-          do jeito que <em>dá tempo</em><br/>
-          de ver.
-        </h1>
-        <p class="hero__subtitulo">
-          Um toque e a gente monta o passeio a partir de onde você está.
-          Ou personalize do seu jeito, escolhendo refeições e interesses.
-        </p>
+        <p class="hero__eyebrow" data-i18n="hero.eyebrow">Roteiro personalizado · Treze Tílias, SC</p>
+        <h1 class="hero__titulo" data-i18n="hero.titulo">Uma cidade tirolesa, do jeito que dá tempo de ver.</h1>
+        <p class="hero__subtitulo" data-i18n="hero.subtitulo">Um toque e a gente monta o passeio a partir de onde você está. Ou personalize do seu jeito, escolhendo refeições e interesses.</p>
         <div class="hero__acoes">
-          <button type="button" id="btn-me-leve-agora" class="botao botao--principal">
-            Me leve agora
+          <button type="button" id="btn-me-leve-agora" class="botao botao--principal" data-i18n="hero.meLeve">Me leve agora
           </button>
-          <a class="botao botao--secundario" href="pages/roteiro.html">
-            Personalizar meu roteiro
+          <a class="botao botao--secundario" href="pages/roteiro.html" data-i18n="hero.personalizar">Personalizar meu roteiro
           </a>
-          <a class="botao botao--secundario" href="pages/explorar.html">
-            Ver tudo o que tem na cidade
+          <a class="botao botao--secundario" href="pages/explorar.html" data-i18n="hero.verTudo">Ver tudo o que tem na cidade
           </a>
         </div>
         <p id="me-leve-status" class="me-leve-status" role="status" aria-live="polite" hidden></p>
@@ -782,8 +781,8 @@
     <!-- ===== CATEGORIAS ===== -->
     <section class="secao-categorias" aria-label="Descubra o que te espera">
       <div class="secao-categorias__cabecalho">
-        <h2 class="secao-categorias__titulo">Descubra o que te espera</h2>
-        <p class="secao-categorias__subtitulo">História, cultura e sabores da nossa Áustria brasileira.</p>
+        <h2 class="secao-categorias__titulo" data-i18n="categorias.titulo">Descubra o que te espera</h2>
+        <p class="secao-categorias__subtitulo" data-i18n="categorias.subtitulo">História, cultura e sabores da nossa Áustria brasileira.</p>
       </div>
 
       <div class="grade-categorias">
@@ -932,5 +931,6 @@
   </script>
   <script type="module" src="js/pages/me-leve-agora.js"></script>
   <script type="module" src="js/core/barra-abas.js"></script>
+  <script type="module" src="js/core/i18n.js"></script>
 </body>
 </html>

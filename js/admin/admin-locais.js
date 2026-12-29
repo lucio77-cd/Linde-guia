@@ -744,6 +744,7 @@ function abrirModal(poi) {
     document.getElementById("campo-prioridade-gastronomica").value = poi.prioridadeGastronomica ?? 0;
 
     preencherPatrocinioNoFormulario(poi);
+    preencherUtilidadeNoFormulario(poi.utilidade);
 
     btnExcl.hidden = false;
   } else {
@@ -764,6 +765,7 @@ function abrirModal(poi) {
     document.getElementById("endereco-status").textContent = "";
     document.getElementById("endereco-status").dataset.tipo = "";
     preencherPatrocinioNoFormulario(null);
+    preencherUtilidadeNoFormulario(null);
     grupoPrio.hidden = true;
     grupoRefeicoesEl.hidden = true;
     btnExcl.hidden = true;
@@ -806,6 +808,8 @@ async function salvarLocal(e) {
     instagram:            document.getElementById("campo-instagram").value.trim().replace(/^@/, ""),
     whatsapp:             document.getElementById("campo-whatsapp").value.trim().replace(/\D/g, ""),
     patrocinio:           lerPatrocinioDoFormulario(),
+    utilidade:            lerUtilidadeDoFormulario(),
+    atualizadoEm:         new Date().toISOString(),
     googlePlaceId:        document.getElementById("campo-place-id").value.trim(),
   };
 
@@ -901,4 +905,27 @@ async function excluirLocalAtual() {
     console.error("[admin-locais] Erro ao excluir:", erro);
     alert("Erro ao excluir. Tente de novo.");
   }
+}
+
+// ============================================================
+// UTILIDADE — selects de três estados (não confirmado / tem / não tem)
+// ============================================================
+const CHAVES_UTILIDADE = ["acessibilidade", "banheiro", "estacionamento", "pet", "crianca", "restricaoAlimentar", "sombraDescanso"];
+
+function preencherUtilidadeNoFormulario(utilidade) {
+  for (const chave of CHAVES_UTILIDADE) {
+    const campo = document.getElementById(`campo-utilidade-${chave}`);
+    if (!campo) continue;
+    campo.value = utilidade?.[chave] === true ? "sim" : utilidade?.[chave] === false ? "nao" : "";
+  }
+}
+
+function lerUtilidadeDoFormulario() {
+  const utilidade = {};
+  for (const chave of CHAVES_UTILIDADE) {
+    const valor = document.getElementById(`campo-utilidade-${chave}`)?.value;
+    if (valor === "sim") utilidade[chave] = true;
+    else if (valor === "nao") utilidade[chave] = false;
+  }
+  return Object.keys(utilidade).length > 0 ? utilidade : null;
 }

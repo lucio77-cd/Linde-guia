@@ -6,7 +6,15 @@
   <meta name="theme-color" content="#8B1A1A" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <title>Linde Guia</title>
+  <title>Local em Treze Tílias (SC) | Linde Guia</title>
+  <meta name="description" content="Horário de funcionamento, endereço, contato e como chegar a este local de Treze Tílias, Santa Catarina." />
+  <link rel="canonical" href="https://linde-guia.vercel.app/pages/ponto.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="pt_BR" />
+  <meta property="og:title" content="Local em Treze Tílias (SC) | Linde Guia" />
+  <meta property="og:description" content="Horário de funcionamento, endereço, contato e como chegar a este local de Treze Tílias, Santa Catarina." />
+  <meta property="og:url" content="https://linde-guia.vercel.app/pages/ponto.html" />
+  <meta property="og:image" content="https://linde-guia.vercel.app/fotos-hero/1.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
@@ -164,6 +172,12 @@
 </style>
 
   <link rel="stylesheet" href="../styles/barra-abas.css" />
+
+  <link rel="alternate" hreflang="pt-BR" href="https://linde-guia.vercel.app/pages/ponto.html" />
+  <link rel="alternate" hreflang="de" href="https://linde-guia.vercel.app/pages/ponto.html?lang=de" />
+  <link rel="alternate" hreflang="en" href="https://linde-guia.vercel.app/pages/ponto.html?lang=en" />
+  <link rel="alternate" hreflang="es" href="https://linde-guia.vercel.app/pages/ponto.html?lang=es" />
+  <link rel="alternate" hreflang="x-default" href="https://linde-guia.vercel.app/pages/ponto.html" />
 </head>
 <body>
 
@@ -217,6 +231,18 @@
 
       <section class="secao">
         <p id="local-sobre"></p>
+        <div id="audioguia" hidden>
+          <p class="secao__titulo">Audioguia</p>
+          <div class="botoes-acao">
+            <button type="button" id="btn-audioguia-ouvir" class="botao botao--principal">▶ Ouvir a descrição</button>
+            <button type="button" id="btn-audioguia-pausar" class="botao botao--secundario" hidden>Pausar</button>
+            <button type="button" id="btn-audioguia-parar" class="botao botao--secundario" hidden>Parar</button>
+          </div>
+          <details>
+            <summary>Transcrição</summary>
+            <p id="audioguia-transcricao"></p>
+          </details>
+        </div>
       </section>
 
       <section class="secao">
@@ -232,6 +258,25 @@
       <section class="secao">
         <p class="secao__titulo">Horário de funcionamento</p>
         <div id="lista-horarios"></div>
+      </section>
+
+      <section class="secao" id="secao-utilidade" hidden>
+        <p class="secao__titulo">Bom saber</p>
+        <ul id="lista-utilidade"></ul>
+        <p id="local-atualizado-em" class="card-selo__data"></p>
+        <p><a id="btn-reportar-erro" href="#" target="_blank" rel="noopener" hidden>Reportar informação errada pelo WhatsApp</a></p>
+      </section>
+
+      <section class="secao" id="secao-cupom" hidden>
+        <p class="secao__titulo">Cupom do parceiro</p>
+        <p id="cupom-beneficio"></p>
+        <button type="button" id="btn-gerar-cupom" class="botao botao--principal">Quero este cupom</button>
+        <div id="cupom-resgate" hidden>
+          <p>Mostre este código no local:</p>
+          <p id="cupom-codigo" style="font-size:1.6rem;font-weight:700;letter-spacing:0.15em"></p>
+          <img id="cupom-qr" alt="QR code do cupom" width="180" height="180" />
+          <p class="card-selo__data">Código de uso único. Se o QR não carregar, é só falar o código.</p>
+        </div>
       </section>
 
       <section class="secao" id="secao-contato" hidden>
@@ -291,5 +336,6 @@
     iniciarCarrosselPatrocinio("carrossel-patrocinio-bronze", "bronze", 4, "ponto.html?id=");
   </script>
   <script type="module" src="../js/core/barra-abas.js"></script>
+  <script type="module" src="../js/core/i18n.js"></script>
 </body>
 </html>

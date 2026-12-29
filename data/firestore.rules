@@ -12,7 +12,7 @@
 //   • Conteúdo turístico (pois, eventos, patrocinadores, configuracoes):
 //     leitura pública; escrita só administrador.
 //   • Analytics anônimo (acessos_diarios, acessos_origem, rotas_criadas,
-//     checkins, anuncios_metricas): o
+//     checkins, anuncios_metricas, eventos_patrocinio): o
 //     turista só pode CRIAR registros no formato exato que o app grava;
 //     só o administrador lê.
 //   • Administrador = existe um documento em "usuarios_admin/{uid}" com o
@@ -21,7 +21,9 @@
 //
 // COLEÇÕES USADAS PELO CÓDIGO
 //   pois, eventos, patrocinadores, configuracoes/geral, acessos_diarios,
-//   acessos_origem, rotas_criadas, checkins, anuncios_metricas, usuarios_admin.
+//   acessos_origem, rotas_criadas, checkins, anuncios_metricas,
+//   eventos_patrocinio, portais_parceiros, parceiros,
+//   propostas_edicao, cupons, resgates, usuarios_admin.
 //   (As coleções reservadas "usuarios" e "rotas_geradas" foram removidas:
 //   nenhum código usa. Quando houver login de turista, recrie com regras novas.)
 
@@ -40,6 +42,16 @@ service cloud.firestore {
     function ehAdmin() {
       return estaLogado() &&
         exists(/databases/$(database)/documents/usuarios_admin/$(request.auth.uid));
+    }
+
+    // Parceiro do local: conta vinculada em parceiros/{uid} E portal ativo.
+    // Suspender o portal (ativo=false) revoga o acesso de fato.
+    function ehParceiroDoPoi(poiId) {
+      return estaLogado()
+        && exists(/databases/$(database)/documents/parceiros/$(request.auth.uid))
+        && get(/databases/$(database)/documents/parceiros/$(request.auth.uid)).data.poiId == poiId
+        && exists(/databases/$(database)/documents/portais_parceiros/$(poiId))
+        && get(/databases/$(database)/documents/portais_parceiros/$(poiId)).data.ativo == true;
     }
 
     // ============================================================
@@ -62,7 +74,9 @@ service cloud.firestore {
           && (!('status_operacional' in d) ||
               d.status_operacional in ['ativo', 'sazonal', 'em_reforma', 'fechado_temporariamente'])
           && (!('statusOperacional' in d) ||
-              d.statusOperacional in ['ativo', 'sazonal', 'em_reforma', 'fechado_temporariamente']);
+              d.statusOperacional in ['ativo', 'sazonal', 'em_reforma', 'fechado_temporariamente'])
+          && (!('utilidade' in d) || d.utilidade == null || d.utilidade is map)
+          && (!('atualizadoEm' in d) || d.atualizadoEm is string || d.atualizadoEm is timestamp);
       }
     }
 
@@ -183,14 +197,17 @@ service cloud.firestore {
             'criadoEm', 'tipoEvento', 'horarioInicioEscolhido',
             'refeicoesDesejadas', 'interesses', 'quantidadeParadas',
             'paradasNomes', 'capituloVazio',
-            'quantidadeParadasTotal', 'quantidadeParadasVisitadas'
+            'quantidadeParadasTotal', 'quantidadeParadasVisitadas',
+            'rotaId', 'paradasIds'
           ])
           && d.criadoEm == request.time
-          && (!('tipoEvento' in d) || d.tipoEvento in ['criacao', 'finalizacao'])
+          && (!('tipoEvento' in d) || d.tipoEvento in ['criacao', 'finalizacao', 'capitulo'])
           && (!('horarioInicioEscolhido' in d) || (d.horarioInicioEscolhido is string && d.horarioInicioEscolhido.size() <= 10))
           && (!('paradasNomes' in d) || (d.paradasNomes is list && d.paradasNomes.size() <= 12))
           && (!('interesses' in d) || (d.interesses is list && d.interesses.size() <= 20))
-          && (!('refeicoesDesejadas' in d) || (d.refeicoesDesejadas is list && d.refeicoesDesejadas.size() <= 8));
+          && (!('refeicoesDesejadas' in d) || (d.refeicoesDesejadas is list && d.refeicoesDesejadas.size() <= 8))
+          && (!('rotaId' in d) || (d.rotaId is string && d.rotaId.size() <= 36))
+          && (!('paradasIds' in d) || (d.paradasIds is list && d.paradasIds.size() <= 12));
       }
     }
 
@@ -205,13 +222,14 @@ service cloud.firestore {
 
       function checkinTemCamposValidos() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['poiId', 'poiNome', 'poiCategoria', 'checkinEm', 'origemDeteccao'])
+        return d.keys().hasOnly(['poiId', 'poiNome', 'poiCategoria', 'checkinEm', 'origemDeteccao', 'rotaId'])
           && d.checkinEm == request.time
           && (!('poiNome' in d) || (d.poiNome is string && d.poiNome.size() <= 200))
           && (!('poiId' in d) || d.poiId == null || (d.poiId is string && d.poiId.size() <= 100))
           && (!('poiCategoria' in d) || d.poiCategoria == null
               || (d.poiCategoria is string && d.poiCategoria.size() <= 50))
-          && (!('origemDeteccao' in d) || d.origemDeteccao in ['gps', 'manual']);
+          && (!('origemDeteccao' in d) || d.origemDeteccao in ['gps', 'manual'])
+          && (!('rotaId' in d) || (d.rotaId is string && d.rotaId.size() <= 36));
       }
     }
 
@@ -260,6 +278,103 @@ service cloud.firestore {
           && (novo.get('impressoes', 0) + novo.get('cliques', 0))
              == (atual.get('impressoes', 0) + atual.get('cliques', 0)) + 1;
       }
+    }
+
+    // ============================================================
+    // EVENTOS_PATROCINIO — funil granular por patrocinador/local
+    // (metricas-patrocinio-data.js). Append-only, anônimo; só admin lê.
+    // ============================================================
+    match /eventos_patrocinio/{eventoId} {
+      allow create: if eventoPatrocinioValido();
+      allow get, list: if ehAdmin();
+      allow update, delete: if false;
+
+      function eventoPatrocinioValido() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['tipoEvento', 'origem', 'criadoEm', 'poiId',
+              'patrocinadorId', 'rotaId', 'nivel'])
+          && d.criadoEm == request.time
+          && d.tipoEvento in ['impressao', 'clique', 'whatsapp', 'instagram',
+              'direcoes', 'checkin', 'parada_pulada']
+          && d.origem in ['carrossel', 'banner', 'pagina-local', 'modo-rota',
+              'anuncio-proximo']
+          && (('poiId' in d) || ('patrocinadorId' in d))
+          && (!('poiId' in d) || (d.poiId is string && d.poiId.size() <= 100))
+          && (!('patrocinadorId' in d) || (d.patrocinadorId is string && d.patrocinadorId.size() <= 100))
+          && (!('rotaId' in d) || (d.rotaId is string && d.rotaId.size() <= 36))
+          && (!('nivel' in d) || d.nivel in ['ouro', 'prata', 'bronze']);
+      }
+    }
+
+    // ============================================================
+    // PORTAL DO PARCEIRO (passo 8) — revisar antes do 1º parceiro real.
+    // Parceiro nunca escreve em pois: propõe edição/cupom e o admin aprova.
+    // ============================================================
+    match /portais_parceiros/{poiId} {
+      allow get: if ehAdmin() || ehParceiroDoPoi(poiId);
+      allow list, create, update: if ehAdmin()
+        && request.resource.data.poiId == poiId
+        && request.resource.data.ativo is bool
+        && request.resource.data.modulosAtivos is list
+        && request.resource.data.modulosAtivos.size() <= 10;
+      allow delete: if false;
+    }
+
+    match /parceiros/{uid} {
+      allow get: if ehAdmin() || (estaLogado() && request.auth.uid == uid);
+      allow list, create, update: if ehAdmin();
+      allow delete: if ehAdmin();
+    }
+
+    match /propostas_edicao/{propostaId} {
+      allow create: if ehParceiroDoPoi(request.resource.data.poiId)
+        && request.resource.data.autorUid == request.auth.uid
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.campos is map
+        && request.resource.data.campos.keys().hasOnly(
+             ['descricao_curta', 'endereco', 'whatsapp', 'instagram'])
+        && request.resource.data.criadoEm == request.time;
+      allow get, list: if ehAdmin()
+        || (estaLogado() && resource.data.autorUid == request.auth.uid);
+      allow update: if ehAdmin()
+        && request.resource.data.status in ['aprovada', 'rejeitada'];
+      allow delete: if false;
+    }
+
+    match /cupons/{cupomId} {
+      allow create: if ehParceiroDoPoi(request.resource.data.poiId)
+        && request.resource.data.autorUid == request.auth.uid
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.beneficio is string
+        && request.resource.data.beneficio.size() > 0
+        && request.resource.data.beneficio.size() <= 200
+        && request.resource.data.criadoEm == request.time;
+      // Turista lê só cupom aprovado; parceiro lê os do seu local.
+      allow get, list: if resource.data.status == 'aprovado'
+        || ehAdmin() || ehParceiroDoPoi(resource.data.poiId);
+      allow update: if ehAdmin()
+        && request.resource.data.status in ['aprovado', 'rejeitado'];
+      allow delete: if false;
+    }
+
+    match /resgates/{codigo} {
+      // Turista (sem login) cria o código de uso único de um cupom aprovado.
+      allow create: if codigo.matches('^[A-HJ-KM-NP-Z2-9]{8}$')
+        && request.resource.data.usado == false
+        && request.resource.data.criadoEm == request.time
+        && exists(/databases/$(database)/documents/cupons/$(request.resource.data.cupomId))
+        && get(/databases/$(database)/documents/cupons/$(request.resource.data.cupomId)).data.status == 'aprovado'
+        && get(/databases/$(database)/documents/cupons/$(request.resource.data.cupomId)).data.poiId
+             == request.resource.data.poiId;
+      allow get: if ehAdmin() || ehParceiroDoPoi(resource.data.poiId);
+      allow list: if ehAdmin();
+      // Validação: só o parceiro do local, só virando usado false -> true.
+      allow update: if ehParceiroDoPoi(resource.data.poiId)
+        && resource.data.usado == false
+        && request.resource.data.usado == true
+        && request.resource.data.cupomId == resource.data.cupomId
+        && request.resource.data.poiId == resource.data.poiId;
+      allow delete: if false;
     }
 
     // ============================================================

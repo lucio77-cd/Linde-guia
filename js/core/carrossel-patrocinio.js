@@ -258,8 +258,8 @@ function criarBannerEl(candidato) {
 
   // Páginas do carrossel que não estão à mostra ficam com hidden: o
   // observador só dispara quando a página aparece de fato na tela.
-  observarVisualizacao(wrapper, candidato);
-  if (clicavel) observarClique(wrapper, candidato);
+  observarVisualizacao(wrapper, candidato, "carrossel");
+  if (clicavel) observarClique(wrapper, candidato, "carrossel");
   return wrapper;
 }
 

@@ -46,11 +46,12 @@ import {
   lerRotaDoStorage, salvarRotaNoStorage, mostrarEstado,
   renderizarResultado, configurarBotaoIniciar,
 } from "./render-rota.js";
-import { registrarCheckin, registrarRoteiroFinalizado } from "../data/registro-data.js";
+import { registrarCheckin, registrarRoteiroFinalizado, registrarParadaPulada, registrarCapituloAdicional, finalizarRotaAnalytics } from "../data/registro-data.js";
 import { salvarSeloLocal, lerSelosDeHoje, lerSelos } from "../core/selos-local.js";
 import { buscarPoisAtivos } from "../data/pois-data.js";
 import { buscarEventosAtivosNaData } from "../data/eventos-data.js";
 import { escaparHtml } from "../core/html-utils.js";
+import { linkDetalhesParada } from "../core/link-parada.js";
 import { criarMapaFocado } from "./mapa-rota.js";
 import { passeioStorage } from "../core/passeio-storage.js";
 import { obterCuriosidade } from "../core/curiosidade.js";
@@ -142,6 +143,10 @@ function avancarRota(acao) {
   // na hora, sem esperar o GPS do recálculo; a próxima parada entra nela
   // quando o recálculo termina.
   let recompensa = null;
+
+  if (acao === "pular" && paradaAtual) {
+    registrarParadaPulada(paradaAtual);
+  }
 
   if (acao === "chegou" && paradaAtual) {
     registrarCheckin(paradaAtual, "manual"); // não bloqueia o fluxo, falha silenciosa
@@ -271,7 +276,8 @@ function finalizarPasseio() {
       finalizacaoRegistrada = true;
       const totalDoPasseio = lerNumeroDaSessao(CHAVE_TOTAL_ANTERIOR) + capitulo.paradas.length;
       const visitadas = Math.min(lerNumeroDaSessao(CHAVE_VISITADAS), totalDoPasseio);
-      registrarRoteiroFinalizado({ paradas: new Array(totalDoPasseio) }, visitadas);
+      registrarRoteiroFinalizado({ paradas: new Array(totalDoPasseio) }, visitadas)
+        .finally(() => finalizarRotaAnalytics());
       reiniciarContagemDoPasseio();
     }
   }
@@ -335,6 +341,8 @@ function gerarProximoCapitulo() {
         document.getElementById("btn-sim-continuar").hidden = true;
         return;
       }
+
+      registrarCapituloAdicional(novoCapitulo);
 
       // [Item 2] O capítulo anterior fecha aqui: soma as paradas dele ao total
       // do passeio e avisa que o próximo "Iniciar" é continuação (não zera).
@@ -458,8 +466,8 @@ function desenharParadaAtual(rota, indice) {
         Navegar (Waze)
       </a>
       <a class="botao botao--secundario"
-         href="ponto.html?id=${encodeURIComponent(parada.id)}">
-        Ver detalhes
+         href="${linkDetalhesParada(parada).href}">
+        ${linkDetalhesParada(parada).texto}
       </a>
     </div>
   `;

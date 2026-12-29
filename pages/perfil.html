@@ -7,6 +7,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <title>Meus selos — Linde Guia</title>
+  <meta name="robots" content="noindex" />
   <meta name="description" content="Os lugares que você já visitou em Treze Tílias." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -150,6 +151,12 @@
 </style>
 
   <link rel="stylesheet" href="../styles/barra-abas.css" />
+
+  <link rel="alternate" hreflang="pt-BR" href="https://linde-guia.vercel.app/pages/perfil.html" />
+  <link rel="alternate" hreflang="de" href="https://linde-guia.vercel.app/pages/perfil.html?lang=de" />
+  <link rel="alternate" hreflang="en" href="https://linde-guia.vercel.app/pages/perfil.html?lang=en" />
+  <link rel="alternate" hreflang="es" href="https://linde-guia.vercel.app/pages/perfil.html?lang=es" />
+  <link rel="alternate" hreflang="x-default" href="https://linde-guia.vercel.app/pages/perfil.html" />
 </head>
 <body>
 
@@ -186,7 +193,7 @@
       <ellipse cx="32" cy="22" rx="2.5" ry="4.5" fill="rgba(200,148,58,0.8)"/>
       <circle cx="32" cy="28" r="2.5" fill="rgba(200,148,58,0.95)"/>
     </svg>
-    <h1 class="faixa-topo__titulo">Meus selos</h1>
+    <h1 class="faixa-topo__titulo" data-i18n="perfil.titulo">Meus selos</h1>
     <p class="faixa-topo__subtitulo">Cada lugar visitado vira uma lembrança da sua passagem por Treze Tílias.</p>
   </div>
 
@@ -200,6 +207,17 @@
       <h2 id="passaporte-titulo" class="secao-titulo">Seu passaporte</h2>
       <p id="passaporte-resumo" class="passaporte__resumo"></p>
       <ul id="passaporte-lista" class="passaporte__lista"></ul>
+      <div id="certificado" hidden>
+        <h3>Você completou todos os selos!</h3>
+        <p>Gere seu certificado digital, com seu nome se quiser.</p>
+        <label for="campo-nome-certificado">Seu nome (opcional)</label>
+        <input type="text" id="campo-nome-certificado" maxlength="60" autocomplete="name" />
+        <p>
+          <button type="button" id="btn-gerar-certificado" class="botao botao--principal">Gerar certificado</button>
+          <button type="button" id="btn-compartilhar-certificado" class="botao botao--secundario" hidden>Compartilhar</button>
+        </p>
+        <div id="certificado-preview"></div>
+      </div>
     </section>
 
     <div id="estado-vazio" class="estado-vazio" hidden>
@@ -225,6 +243,13 @@
       <p id="erro-favoritos" class="erro-favoritos" hidden></p>
     </div>
 
+    <section id="roteiro-offline" hidden>
+      <h2 class="secao-titulo">Roteiro guardado neste aparelho</h2>
+      <p id="roteiro-offline-idade" class="card-selo__data"></p>
+      <ol id="roteiro-offline-lista" class="lista-selos"></ol>
+      <p class="card-selo__data">Funciona sem internet: são as informações do roteiro, sem o mapa. Horários podem ter mudado desde que foi guardado.</p>
+    </section>
+
     <h2 class="secao-titulo">Meus roteiros salvos</h2>
 
     <div id="estado-vazio-rotas-salvas" class="estado-vazio" hidden>
@@ -248,5 +273,6 @@
   </script>
   <script type="module" src="../js/core/registrar-acesso.js"></script>
   <script type="module" src="../js/core/barra-abas.js"></script>
+  <script type="module" src="../js/core/i18n.js"></script>
 </body>
 </html>

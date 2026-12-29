@@ -13,6 +13,8 @@ import { buscarTodosPois, buscarPoisAtivos } from "../data/pois-data.js";
 import { calcularProgresso } from "../core/progresso-selos.js";
 import { gerarCapituloDeFavoritos } from "../engine/motor-rota.js";
 import { passeioStorage } from "../core/passeio-storage.js";
+import { lerRoteiroOffline, rotuloIdadeDados } from "../core/roteiro-offline.js";
+import { completouSelos, desenharCertificado } from "../core/certificado.js";
 
 const ICONES_CATEGORIA = {
   gastronomia: "🥨",
@@ -43,6 +45,7 @@ function iniciarPerfil() {
 
   renderizarFavoritos();
   renderizarRotasSalvas();
+  renderizarRoteiroOffline();
   renderizarPassaporte(); // assíncrono: carrega os locais; o resto da tela não espera
 }
 
@@ -105,6 +108,41 @@ async function renderizarPassaporte() {
   });
 
   secao.hidden = false;
+  configurarCertificado(progresso);
+}
+
+function configurarCertificado(progresso) {
+  const bloco = document.getElementById("certificado");
+  if (!bloco || !completouSelos(progresso)) return;
+  bloco.hidden = false;
+  let canvasAtual = null;
+
+  document.getElementById("btn-gerar-certificado").addEventListener("click", () => {
+    const nome = document.getElementById("campo-nome-certificado").value;
+    canvasAtual = desenharCertificado({ nome, totalLocais: progresso.totalLocais });
+    canvasAtual.style.maxWidth = "100%";
+    canvasAtual.style.height = "auto";
+    const preview = document.getElementById("certificado-preview");
+    preview.innerHTML = "";
+    preview.appendChild(canvasAtual);
+    const baixar = document.createElement("a");
+    baixar.className = "botao botao--secundario";
+    baixar.textContent = "Baixar imagem";
+    baixar.download = "certificado-linde-guia.png";
+    baixar.href = canvasAtual.toDataURL("image/png");
+    preview.appendChild(baixar);
+    document.getElementById("btn-compartilhar-certificado").hidden = !navigator.canShare;
+  });
+
+  document.getElementById("btn-compartilhar-certificado").addEventListener("click", () => {
+    if (!canvasAtual) return;
+    canvasAtual.toBlob(async (blob) => {
+      const arquivo = new File([blob], "certificado-linde-guia.png", { type: "image/png" });
+      try {
+        await navigator.share({ title: "Certificado Linde Guia", files: [arquivo] });
+      } catch { /* pessoa fechou o menu */ }
+    });
+  });
 }
 
 function criarCardSelo(selo) {
@@ -361,4 +399,33 @@ async function iniciarRotaSalva(rota, btn) {
     btn.disabled = false;
     btn.textContent = "Iniciar agora";
   }
+}
+
+// ============================================================
+// ROTEIRO GUARDADO (offline) — informações sem mapa, com idade dos dados
+// ============================================================
+function renderizarRoteiroOffline() {
+  const secao = document.getElementById("roteiro-offline");
+  const snapshot = lerRoteiroOffline();
+  if (!secao || !snapshot) return;
+  document.getElementById("roteiro-offline-idade").textContent =
+    `Guardado ${rotuloIdadeDados(snapshot.guardadoEm)} · ${snapshot.paradas.length} paradas`;
+  const lista = document.getElementById("roteiro-offline-lista");
+  lista.innerHTML = "";
+  snapshot.paradas.forEach((parada, indice) => {
+    const li = document.createElement("li");
+    li.className = "card-selo";
+    const horario = parada.horarioChegada
+      ? new Date(parada.horarioChegada).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+      : "";
+    li.innerHTML = `
+      <div class="card-selo__icone" aria-hidden="true">${indice + 1}</div>
+      <div class="card-selo__corpo">
+        <p class="card-selo__nome">${escaparHtml(parada.nome)}</p>
+        <p class="card-selo__data">${escaparHtml([horario, parada.endereco].filter(Boolean).join(" · "))}</p>
+        ${parada.descricaoCurta ? `<p class="card-selo__data">${escaparHtml(parada.descricaoCurta)}</p>` : ""}
+      </div>`;
+    lista.appendChild(li);
+  });
+  secao.hidden = false;
 }

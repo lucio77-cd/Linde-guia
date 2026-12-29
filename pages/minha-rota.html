@@ -7,6 +7,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <title>Sua Rota — Linde Guia</title>
+  <meta name="robots" content="noindex" />
   <meta name="description" content="O passeio que montamos pra você em Treze Tílias." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -254,6 +255,13 @@
 </style>
 
   <link rel="stylesheet" href="../styles/barra-abas.css" />
+  <link rel="stylesheet" href="../styles/impressao.css" />
+
+  <link rel="alternate" hreflang="pt-BR" href="https://linde-guia.vercel.app/pages/minha-rota.html" />
+  <link rel="alternate" hreflang="de" href="https://linde-guia.vercel.app/pages/minha-rota.html?lang=de" />
+  <link rel="alternate" hreflang="en" href="https://linde-guia.vercel.app/pages/minha-rota.html?lang=en" />
+  <link rel="alternate" hreflang="es" href="https://linde-guia.vercel.app/pages/minha-rota.html?lang=es" />
+  <link rel="alternate" hreflang="x-default" href="https://linde-guia.vercel.app/pages/minha-rota.html" />
 </head>
 <body>
 
@@ -313,6 +321,9 @@
       <div class="vista-resultado__extras">
         <button id="btn-salvar-roteiro" type="button" class="botao botao--secundario">Salvar roteiro</button>
         <button id="btn-compartilhar-roteiro" type="button" class="botao botao--secundario">Compartilhar</button>
+        <a id="btn-exportar-maps" class="botao botao--secundario" href="#" target="_blank" rel="noopener" hidden>Abrir no Google Maps</a>
+        <button id="btn-exportar-calendario" type="button" class="botao botao--secundario" hidden>Adicionar ao calendário</button>
+        <button id="btn-imprimir-roteiro" type="button" class="botao botao--secundario">Imprimir / PDF</button>
       </div>
       <p id="feedback-roteiro" class="feedback-roteiro" role="status" aria-live="polite" hidden></p>
 
@@ -407,5 +418,6 @@
     iniciarCarrosselPatrocinio("carrossel-patrocinio-rota", "prata", 1, "ponto.html?id=");
   </script>
   <script type="module" src="../js/core/barra-abas.js"></script>
+  <script type="module" src="../js/core/i18n.js"></script>
 </body>
 </html>

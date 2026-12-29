@@ -10,6 +10,13 @@
 import { buscarPoiPorId } from "../data/pois-data.js";
 import { alternarFavorito, ehFavorito } from "../core/favoritos-local.js";
 import { estaAbertoNoHorario } from "../engine/motor-rota.js";
+import { registrarEventoPatrocinio } from "../data/metricas-patrocinio-data.js";
+import { rotulosUtilidade, linkReportarErro } from "../core/utilidade-local.js";
+import { buscarConfiguracoes } from "../data/configuracoes-data.js";
+import { buscarCupons, gerarResgate } from "../data/parceiros-data.js";
+import { cupomUtilizavel, linkResgate } from "../core/cupom-utils.js";
+import { chaveDiaBrasilia } from "../core/data-brasilia.js";
+import { textoDoAudioguia, audioguiaDisponivel, criarAudioguia } from "../core/audioguia.js";
 
 const NOMES_DIAS = {
   domingo: "Domingo", segunda: "Segunda", terca: "Terça", quarta: "Quarta",
@@ -47,8 +54,40 @@ function mostrarNaoEncontrado() {
   document.getElementById("estado-nao-encontrado").hidden = false;
 }
 
+function atualizarMetaSeo(poi) {
+  document.title = `${poi.nome} em Treze Tílias (SC): horário e como chegar | Linde Guia`;
+  const descricao = (poi.descricaoCurta || poi.descricaoLonga ||
+    `Horário de funcionamento, endereço e contato de ${poi.nome}, em Treze Tílias (SC).`).slice(0, 160);
+  const definir = (seletor, atributo, valor) => {
+    const el = document.querySelector(seletor);
+    if (el) el.setAttribute(atributo, valor);
+  };
+  definir('meta[name="description"]', "content", descricao);
+  definir('meta[property="og:title"]', "content", document.title);
+  definir('meta[property="og:description"]', "content", descricao);
+  definir('link[rel="canonical"]', "href", `${location.origin}/pages/ponto.html?id=${encodeURIComponent(poi.id)}`);
+
+  const dados = {
+    "@context": "https://schema.org",
+    "@type": "TouristAttraction",
+    name: poi.nome,
+    description: descricao,
+    url: `${location.origin}/pages/ponto.html?id=${encodeURIComponent(poi.id)}`,
+    address: {
+      "@type": "PostalAddress",
+      ...(poi.endereco ? { streetAddress: poi.endereco } : {}),
+      addressLocality: "Treze Tílias", addressRegion: "SC", addressCountry: "BR",
+    },
+    ...(poi.localizacao ? { geo: { "@type": "GeoCoordinates", latitude: poi.localizacao.lat, longitude: poi.localizacao.lng } } : {}),
+  };
+  const script = document.createElement("script");
+  script.type = "application/ld+json";
+  script.textContent = JSON.stringify(dados);
+  document.head.appendChild(script);
+}
+
 function desenharLocal(poi) {
-  document.title = `${poi.nome} — Linde Guia`;
+  atualizarMetaSeo(poi);
   document.getElementById("estado-carregando").hidden = true;
   document.getElementById("conteudo-local").hidden = false;
 
@@ -62,6 +101,9 @@ function desenharLocal(poi) {
   desenharHorarios(poi);
   desenharBotaoMapa(poi);
   desenharContato(poi);
+  desenharUtilidade(poi);
+  desenharCupom(poi);
+  desenharAudioguia(poi);
   desenharBotaoFavoritar(poi);
   atualizarComGoogle(poi);
 }
@@ -175,6 +217,14 @@ function desenharHorarios(poi) {
   });
 }
 
+function registrarContatoPatrocinado(poi, tipoEvento) {
+  if (!poi.patrocinio || poi.patrocinio.ativo === false) return;
+  registrarEventoPatrocinio({
+    tipoEvento, origem: "pagina-local", poiId: poi.id,
+    nivel: poi.patrocinio.nivel || null,
+  });
+}
+
 function desenharBotaoMapa(poi) {
   const btn = document.getElementById("btn-como-chegar");
   if (!poi.localizacao) {
@@ -183,6 +233,7 @@ function desenharBotaoMapa(poi) {
   }
   btn.href = `https://www.google.com/maps/dir/?api=1&destination=${poi.localizacao.lat},${poi.localizacao.lng}&travelmode=walking`;
   if (poi.googlePlaceId) btn.href += `&destination_place_id=${encodeURIComponent(poi.googlePlaceId)}`;
+  btn.addEventListener("click", () => registrarContatoPatrocinado(poi, "direcoes"));
 }
 
 // ============================================================
@@ -205,6 +256,7 @@ function desenharContato(poi) {
     const mensagem = encodeURIComponent(`Olá! Vim pelo aplicativo Linde Guia e queria saber mais sobre o ${poi.nome}.`);
     btnWhats.href = `https://wa.me/${numeroComPais}?text=${mensagem}`;
     btnWhats.hidden = false;
+    btnWhats.addEventListener("click", () => registrarContatoPatrocinado(poi, "whatsapp"));
     temAlgum = true;
   }
 
@@ -212,6 +264,7 @@ function desenharContato(poi) {
     const usuario = poi.instagram.replace(/^@/, "").trim();
     btnInsta.href = `https://instagram.com/${usuario}`;
     btnInsta.hidden = false;
+    btnInsta.addEventListener("click", () => registrarContatoPatrocinado(poi, "instagram"));
     temAlgum = true;
   }
 
@@ -235,4 +288,115 @@ function atualizarVisualFavorito(btn, favoritado) {
   btn.dataset.favorito = String(favoritado);
   btn.textContent = favoritado ? "♥" : "♡";
   btn.setAttribute("aria-label", favoritado ? "Remover dos salvos" : "Salvar para conhecer depois");
+}
+
+// ============================================================
+// UTILIDADE + "atualizado em" + reportar erro (WhatsApp do admin)
+// ============================================================
+async function desenharUtilidade(poi) {
+  const secao = document.getElementById("secao-utilidade");
+  if (!secao) return;
+  const rotulos = rotulosUtilidade(poi);
+  const lista = document.getElementById("lista-utilidade");
+  lista.innerHTML = "";
+  for (const rotulo of rotulos) {
+    const li = document.createElement("li");
+    li.textContent = `✓ ${rotulo}`;
+    lista.appendChild(li);
+  }
+
+  const atualizadoEl = document.getElementById("local-atualizado-em");
+  if (poi.atualizadoEm) {
+    const data = new Date(poi.atualizadoEm);
+    if (!Number.isNaN(data.getTime())) {
+      atualizadoEl.textContent = `Informações atualizadas em ${data.toLocaleDateString("pt-BR")}.`;
+    }
+  }
+
+  let link = null;
+  try {
+    const config = await buscarConfiguracoes();
+    link = linkReportarErro(config.whatsappNumero, poi.nome);
+  } catch {
+    link = null;
+  }
+  const btn = document.getElementById("btn-reportar-erro");
+  if (link) {
+    btn.href = link;
+    btn.hidden = false;
+  }
+
+  secao.hidden = rotulos.length === 0 && !atualizadoEl.textContent && !link;
+}
+
+// ============================================================
+// CUPOM DO PARCEIRO — aprovado no admin; código de uso único
+// ============================================================
+async function desenharCupom(poi) {
+  const secao = document.getElementById("secao-cupom");
+  if (!secao) return;
+  let cupom = null;
+  try {
+    const cupons = await buscarCupons({ poiId: poi.id, status: "aprovado" });
+    cupom = cupons.find((c) => cupomUtilizavel(c, chaveDiaBrasilia())) || null;
+  } catch {
+    cupom = null; // regras novas ainda não publicadas: seção fica escondida
+  }
+  if (!cupom) return;
+
+  document.getElementById("cupom-beneficio").textContent =
+    cupom.beneficio + (cupom.validade ? ` (válido até ${cupom.validade.split("-").reverse().join("/")})` : "");
+  secao.hidden = false;
+
+  document.getElementById("btn-gerar-cupom").addEventListener("click", async (evento) => {
+    evento.currentTarget.disabled = true;
+    try {
+      const codigo = await gerarResgate(cupom);
+      document.getElementById("cupom-codigo").textContent = codigo;
+      // QR gerado por serviço externo só com o link do código; o código
+      // escrito acima funciona sem ele. Trocar por biblioteca local é
+      // melhoria registrada para revisão.
+      const link = linkResgate(location.origin, codigo);
+      document.getElementById("cupom-qr").src =
+        `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(link)}`;
+      document.getElementById("cupom-resgate").hidden = false;
+    } catch (erro) {
+      console.warn("[ponto] Falha ao gerar cupom:", erro);
+      evento.currentTarget.disabled = false;
+      alert("Não consegui gerar o cupom agora. Tente de novo em instantes.");
+    }
+  });
+}
+
+// ============================================================
+// AUDIOGUIA — voz do aparelho lendo a descrição cadastrada
+// ============================================================
+function desenharAudioguia(poi) {
+  const bloco = document.getElementById("audioguia");
+  const texto = textoDoAudioguia(poi);
+  if (!bloco || !texto || !audioguiaDisponivel()) return;
+
+  document.getElementById("audioguia-transcricao").textContent = texto;
+  bloco.hidden = false;
+
+  const btnOuvir = document.getElementById("btn-audioguia-ouvir");
+  const btnPausar = document.getElementById("btn-audioguia-pausar");
+  const btnParar = document.getElementById("btn-audioguia-parar");
+
+  const audioguia = criarAudioguia({
+    texto,
+    // O conteúdo está em português; a voz acompanha o texto, não a interface.
+    idioma: "pt-BR",
+    aoMudarEstado(estado) {
+      btnOuvir.textContent = estado === "pausado" ? "▶ Continuar" : "▶ Ouvir a descrição";
+      btnOuvir.hidden = estado === "falando";
+      btnPausar.hidden = estado !== "falando";
+      btnParar.hidden = estado === "parado";
+    },
+  });
+
+  btnOuvir.addEventListener("click", () => audioguia.ouvir());
+  btnPausar.addEventListener("click", () => audioguia.pausar());
+  btnParar.addEventListener("click", () => audioguia.parar());
+  window.addEventListener("pagehide", () => audioguia.parar(), { once: true });
 }

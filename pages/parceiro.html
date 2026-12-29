@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#8B1A1A" />
+  <title>Portal do Parceiro | Linde Guia</title>
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="stylesheet" href="../styles/tokens.css" />
+  <link rel="stylesheet" href="../styles/global.css" />
+  <style>
+    main { max-width: 42rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+    .cartao { background: var(--branco, #FDFAF6); border: 1px solid var(--creme-escuro, #DDD4C0);
+      border-radius: 16px; padding: 1.25rem; margin-bottom: 1rem; }
+    label { display: block; font-weight: 600; margin: 0.75rem 0 0.25rem; }
+    input, textarea { width: 100%; padding: 0.7rem; border: 1px solid var(--creme-escuro, #DDD4C0);
+      border-radius: 10px; font: inherit; }
+    .status { min-height: 1.4em; }
+  </style>
+</head>
+<body>
+  <main>
+    <p><a href="/">← Voltar ao Linde Guia</a></p>
+    <h1>Portal do Parceiro</h1>
+    <p>Área do estabelecimento parceiro: proponha correções das suas informações,
+       crie cupons e valide o código do visitante. Toda alteração passa pela
+       aprovação da Secretaria antes de entrar no ar.</p>
+
+    <section id="secao-login" class="cartao">
+      <h2>Entrar</h2>
+      <form id="form-login-parceiro">
+        <label for="campo-parceiro-email">E-mail</label>
+        <input type="email" id="campo-parceiro-email" required autocomplete="username" />
+        <label for="campo-parceiro-senha">Senha</label>
+        <input type="password" id="campo-parceiro-senha" required autocomplete="current-password" />
+        <p><button type="submit" class="botao botao--principal">Entrar</button></p>
+      </form>
+    </section>
+
+    <div id="secao-portal" hidden>
+      <section class="cartao">
+        <h2 id="portal-nome-local">Meu local</h2>
+        <p id="portal-status" class="status" role="status"></p>
+        <button type="button" id="btn-sair-parceiro" class="botao botao--secundario">Sair</button>
+      </section>
+
+      <section class="cartao">
+        <h2>Validar cupom do visitante</h2>
+        <form id="form-validar-resgate">
+          <label for="campo-codigo-resgate">Código do cupom</label>
+          <input type="text" id="campo-codigo-resgate" required maxlength="8"
+                 style="text-transform:uppercase" autocomplete="off" />
+          <p><button type="submit" class="botao botao--principal">Validar e marcar como usado</button></p>
+        </form>
+      </section>
+
+      <section class="cartao">
+        <h2>Propor correção das informações</h2>
+        <form id="form-proposta">
+          <label for="campo-proposta-descricao">Descrição curta</label>
+          <textarea id="campo-proposta-descricao" maxlength="500"></textarea>
+          <label for="campo-proposta-endereco">Endereço</label>
+          <input type="text" id="campo-proposta-endereco" maxlength="500" />
+          <label for="campo-proposta-whatsapp">WhatsApp (com DDD)</label>
+          <input type="text" id="campo-proposta-whatsapp" maxlength="20" inputmode="numeric" />
+          <label for="campo-proposta-instagram">Instagram (sem @)</label>
+          <input type="text" id="campo-proposta-instagram" maxlength="100" />
+          <p><button type="submit" class="botao botao--principal">Enviar para aprovação</button></p>
+        </form>
+        <h3>Minhas propostas</h3>
+        <ul id="lista-minhas-propostas"></ul>
+      </section>
+
+      <section class="cartao">
+        <h2>Criar cupom</h2>
+        <form id="form-cupom">
+          <label for="campo-cupom-beneficio">Benefício (ex.: 10% de desconto no almoço)</label>
+          <input type="text" id="campo-cupom-beneficio" required maxlength="200" />
+          <label for="campo-cupom-validade">Válido até</label>
+          <input type="date" id="campo-cupom-validade" />
+          <p><button type="submit" class="botao botao--principal">Enviar cupom para aprovação</button></p>
+        </form>
+        <h3>Meus cupons</h3>
+        <ul id="lista-meus-cupons"></ul>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="../js/pages/parceiro.js"></script>
+</body>
+</html>

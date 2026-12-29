@@ -19,6 +19,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 import { origemDaUrl, idAcessoOrigem } from "./origem-utils.js";
+import { chaveDiaBrasilia, horaBrasilia } from "./data-brasilia.js";
 
 const COLECAO_ACESSOS = "acessos_diarios";
 const COLECAO_ORIGEM = "acessos_origem";
@@ -53,12 +54,8 @@ async function registrarAcesso() {
   let dataChave = null;
   try {
     const agora = new Date();
-    dataChave = [
-      agora.getFullYear(),
-      String(agora.getMonth() + 1).padStart(2, "0"),
-      String(agora.getDate()).padStart(2, "0"),
-    ].join("-");
-    const hora = String(agora.getHours());
+    dataChave = chaveDiaBrasilia(agora);
+    const hora = horaBrasilia(agora);
 
     if (jaContouHoje(dataChave)) return;
     marcarContado(dataChave);
@@ -89,12 +86,7 @@ async function registrarOrigem() {
 
   let dataChave = null;
   try {
-    const agora = new Date();
-    dataChave = [
-      agora.getFullYear(),
-      String(agora.getMonth() + 1).padStart(2, "0"),
-      String(agora.getDate()).padStart(2, "0"),
-    ].join("-");
+    dataChave = chaveDiaBrasilia();
 
     let contadas = {};
     try { contadas = JSON.parse(localStorage.getItem(CHAVE_ORIGEM) || "{}") || {}; } catch { contadas = {}; }
@@ -113,9 +105,18 @@ async function registrarOrigem() {
   }
 }
 
+function registrarServiceWorker() {
+  if (!("serviceWorker" in navigator)) return;
+  // Offline das informações (não do mapa) — ver sw.js.
+  navigator.serviceWorker.register("/sw.js").catch((erro) => {
+    console.warn("[pwa] Service worker não registrado:", erro);
+  });
+}
+
 function iniciar() {
   registrarAcesso();
   registrarOrigem();
+  registrarServiceWorker();
 }
 
 if (document.readyState === "loading") {

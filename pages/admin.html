@@ -480,6 +480,11 @@
           <span class="aba-nav__rotulo">Patroc.</span>
         </button>
 
+        <button class="aba-nav" data-aba="aba-parceiros">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span class="aba-nav__rotulo">Parceiros</span>
+        </button>
+
         <span class="sidebar__secao-titulo">Sistema</span>
         <button class="aba-nav" data-aba="aba-configuracoes">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -605,6 +610,50 @@
           </div>
 
           <div id="lista-patrocinadores" class="lista-locais-admin"></div>
+        </section>
+
+        <section id="aba-parceiros" class="aba-conteudo" hidden>
+          <div class="secao-header">
+            <div>
+              <h1>Portal do Parceiro</h1>
+              <p>O estabelecimento propõe edição e cupom; nada entra no ar sem a sua aprovação</p>
+            </div>
+          </div>
+          <p id="status-portais-parceiros" class="form-ajuda" role="status"></p>
+
+          <div class="grafico-card">
+            <h2>Propostas de edição aguardando</h2>
+            <ul id="fila-propostas-parceiros" class="rank-lista"></ul>
+          </div>
+
+          <div class="grafico-card">
+            <h2>Cupons aguardando aprovação</h2>
+            <ul id="fila-cupons-parceiros" class="rank-lista"></ul>
+          </div>
+
+          <div class="grafico-card">
+            <h2>Criar acesso do parceiro</h2>
+            <form id="form-acesso-parceiro">
+              <div class="form-grupo">
+                <label for="campo-acesso-local">Local</label>
+                <select id="campo-acesso-local"></select>
+              </div>
+              <div class="form-grupo">
+                <label for="campo-acesso-email">E-mail do parceiro</label>
+                <input type="email" id="campo-acesso-email" required />
+              </div>
+              <div class="form-grupo">
+                <label for="campo-acesso-senha">Senha temporária (mín. 6 caracteres)</label>
+                <input type="password" id="campo-acesso-senha" required minlength="6" autocomplete="new-password" />
+              </div>
+              <button type="submit" class="btn btn--principal">Criar acesso e ativar portal</button>
+            </form>
+          </div>
+
+          <div class="grafico-card">
+            <h2>Portais por local</h2>
+            <ul id="lista-portais-parceiros" class="rank-lista"></ul>
+          </div>
         </section>
 
         <section id="aba-configuracoes" class="aba-conteudo" hidden>
@@ -925,6 +974,66 @@
         </div>
 
         <div class="form-divisor"></div>
+        <span class="form-secao-titulo">Utilidade para o visitante</span>
+        <p class="form-ajuda">Só marque o que foi confirmado. "Não confirmado" não aparece para o turista.</p>
+        <div class="form-grupo">
+          <label for="campo-utilidade-acessibilidade">Acessível para cadeira de rodas</label>
+          <select id="campo-utilidade-acessibilidade">
+            <option value="">Não confirmado</option>
+            <option value="sim">Tem</option>
+            <option value="nao">Não tem</option>
+          </select>
+        </div>
+        <div class="form-grupo">
+          <label for="campo-utilidade-banheiro">Tem banheiro</label>
+          <select id="campo-utilidade-banheiro">
+            <option value="">Não confirmado</option>
+            <option value="sim">Tem</option>
+            <option value="nao">Não tem</option>
+          </select>
+        </div>
+        <div class="form-grupo">
+          <label for="campo-utilidade-estacionamento">Tem estacionamento</label>
+          <select id="campo-utilidade-estacionamento">
+            <option value="">Não confirmado</option>
+            <option value="sim">Tem</option>
+            <option value="nao">Não tem</option>
+          </select>
+        </div>
+        <div class="form-grupo">
+          <label for="campo-utilidade-pet">Aceita pet</label>
+          <select id="campo-utilidade-pet">
+            <option value="">Não confirmado</option>
+            <option value="sim">Tem</option>
+            <option value="nao">Não tem</option>
+          </select>
+        </div>
+        <div class="form-grupo">
+          <label for="campo-utilidade-crianca">Bom para crianças</label>
+          <select id="campo-utilidade-crianca">
+            <option value="">Não confirmado</option>
+            <option value="sim">Tem</option>
+            <option value="nao">Não tem</option>
+          </select>
+        </div>
+        <div class="form-grupo">
+          <label for="campo-utilidade-restricaoAlimentar">Opções para restrição alimentar</label>
+          <select id="campo-utilidade-restricaoAlimentar">
+            <option value="">Não confirmado</option>
+            <option value="sim">Tem</option>
+            <option value="nao">Não tem</option>
+          </select>
+        </div>
+        <div class="form-grupo">
+          <label for="campo-utilidade-sombraDescanso">Sombra e lugar para descansar</label>
+          <select id="campo-utilidade-sombraDescanso">
+            <option value="">Não confirmado</option>
+            <option value="sim">Tem</option>
+            <option value="nao">Não tem</option>
+          </select>
+        </div>
+
+        <div class="form-divisor"></div>
         <span class="form-secao-titulo">⏱ Visita</span>
 
         <div class="form-linha">
@@ -1030,6 +1139,7 @@
   <script type="module" src="../js/admin/admin-patrocinadores.js"></script>
   <script type="module" src="../js/admin/admin-origens.js"></script>
   <script type="module" src="../js/admin/admin-configuracoes.js"></script>
+  <script type="module" src="../js/admin/admin-parceiros.js"></script>
 
 </body>
 </html>

@@ -1,0 +1,14 @@
+/* impressao.css — roteiro em papel/PDF (passo 5).
+   Na impressão fica só o roteiro: paradas, horários e resumo.
+   Mapa, banners, abas e botões saem. */
+@media print {
+  .barra-abas, .banner-patrocinado, .carrossel-patrocinio,
+  #mapa-rota, .vista-resultado__extras, .vista-resultado__acoes,
+  .feedback-roteiro, header, footer, .botao-whatsapp-flutuante {
+    display: none !important;
+  }
+  body { background: #fff !important; }
+  .lista-paradas { page-break-inside: auto; }
+  .parada-card { break-inside: avoid; border: 1px solid #999 !important; }
+  a { color: inherit; text-decoration: none; }
+}

@@ -15,6 +15,9 @@ import { gerarCapituloDeFavoritos } from "../engine/motor-rota.js";
 import { buscarPoisAtivos } from "../data/pois-data.js";
 import { salvarRotaManual } from "../core/rotas-manuais-local.js";
 import { passeioStorage } from "../core/passeio-storage.js";
+import { linkDetalhesParada } from "../core/link-parada.js";
+import { guardarRoteiroOffline } from "../core/roteiro-offline.js";
+import { linkGoogleMapsRoteiro, gerarIcsRoteiro } from "../core/exportar-roteiro.js";
 
 const CHAVE_SESSION_STORAGE = "linde-guia:capitulo-atual";
 
@@ -130,6 +133,7 @@ function mostrarEstado(id) {
 // RENDERIZAÇÃO DA LISTA DE PARADAS
 // ============================================================
 function renderizarResultado(capitulo) {
+  guardarRoteiroOffline(capitulo);
   const resumoEl = document.getElementById("resumo-texto");
   resumoEl.textContent = montarTextoResumo(capitulo);
 
@@ -217,8 +221,9 @@ function criarParadaCard(parada, indice) {
 
   const link = document.createElement("a");
   link.className = "parada-card__link";
-  link.href = `ponto.html?id=${encodeURIComponent(parada.id)}`;
-  link.textContent = "Ver detalhes";
+  const destino = linkDetalhesParada(parada);
+  link.href = destino.href;
+  link.textContent = destino.texto;
   link.style.cssText = "display:inline-block; margin-top:0.375rem; font-size:0.8125rem; font-weight:600; color:var(--borde);";
 
   corpo.append(horario, nome, detalhes, link);
@@ -297,6 +302,34 @@ function configurarSalvarECompartilhar(capitulo) {
   };
 
   btnCompartilhar.onclick = () => compartilharRoteiro(capitulo, ids);
+  configurarExportacoes(capitulo);
+}
+
+function configurarExportacoes(capitulo) {
+  const btnMaps = document.getElementById("btn-exportar-maps");
+  const linkMaps = linkGoogleMapsRoteiro(capitulo.paradas);
+  if (btnMaps) {
+    btnMaps.hidden = !linkMaps;
+    if (linkMaps) btnMaps.href = linkMaps;
+  }
+
+  const btnCalendario = document.getElementById("btn-exportar-calendario");
+  const ics = gerarIcsRoteiro(capitulo.paradas);
+  if (btnCalendario) {
+    btnCalendario.hidden = !ics;
+    btnCalendario.onclick = () => {
+      const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "roteiro-treze-tilias.ics";
+      a.click();
+      URL.revokeObjectURL(url);
+      mostrarFeedback("Arquivo de calendário baixado. Abra ele para adicionar as paradas à sua agenda.");
+    };
+  }
+
+  const btnImprimir = document.getElementById("btn-imprimir-roteiro");
+  if (btnImprimir) btnImprimir.onclick = () => window.print();
 }
 
 async function compartilharRoteiro(capitulo, ids) {

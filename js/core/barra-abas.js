@@ -21,6 +21,7 @@
  */
 
 import { passeioStorage } from "./passeio-storage.js";
+import { t } from "./i18n.js";
 
 const CHAVE_ROTA_ATUAL = "linde-guia:capitulo-atual";
 
@@ -51,15 +52,15 @@ const CASAMENTOS = {
  */
 function montarAbas({ raiz, caminho, temRota }) {
   const abas = [
-    { id: "inicio", rotulo: "Início", href: `${raiz}index.html` },
-    { id: "explorar", rotulo: "Explorar", href: `${raiz}pages/explorar.html` },
+    { id: "inicio", rotulo: t("aba.inicio"), href: `${raiz}index.html` },
+    { id: "explorar", rotulo: t("aba.explorar"), href: `${raiz}pages/explorar.html` },
     {
       id: "rota",
-      rotulo: "Rota",
+      rotulo: t("aba.rota"),
       href: temRota ? `${raiz}pages/minha-rota.html` : `${raiz}pages/roteiro.html`,
     },
-    { id: "mapa", rotulo: "Mapa", href: `${raiz}pages/mapa.html` },
-    { id: "selos", rotulo: "Selos", href: `${raiz}pages/perfil.html` },
+    { id: "mapa", rotulo: t("aba.mapa"), href: `${raiz}pages/mapa.html` },
+    { id: "selos", rotulo: t("aba.selos"), href: `${raiz}pages/perfil.html` },
   ];
 
   return abas.map((aba) => ({

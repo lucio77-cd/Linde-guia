@@ -95,9 +95,9 @@ function desenhar(el, { candidato, distanciaKm }) {
     nome: `${candidato.nome} (perto de você)`,
     nivel: candidato.nivel,
   };
-  observarVisualizacao(el, ref);
-  observarClique(ver, ref);
-  observarClique(como, ref);
+  observarVisualizacao(el, ref, "anuncio-proximo");
+  observarClique(ver, ref, "anuncio-proximo");
+  observarClique(como, ref, "anuncio-proximo");
 }
 
 /**

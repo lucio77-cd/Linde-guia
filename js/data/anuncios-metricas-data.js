@@ -19,6 +19,7 @@ import {
   doc, setDoc, increment, collection, getDocs, query, where,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { idDocumentoMetrica, mesDe } from "../core/anuncios-utils.js";
+import { registrarEventoPatrocinio } from "./metricas-patrocinio-data.js";
 
 const COLECAO = "anuncios_metricas";
 const CHAVE_SESSAO = "linde-guia:anuncios-vistos";
@@ -66,10 +67,23 @@ function jaContouNestaSessao(chave) {
 }
 
 /** Conta 1 visualização por anúncio por sessão, quando ≥50% dele aparece na tela. */
-function observarVisualizacao(elemento, anuncio) {
+function emitirEventoGranular(anuncio, tipoEvento, colocacao) {
+  registrarEventoPatrocinio({
+    tipoEvento,
+    origem: colocacao,
+    poiId: anuncio.origem === "local" ? anuncio.id : null,
+    patrocinadorId: anuncio.origem === "patrocinador" ? anuncio.id : null,
+    nivel: anuncio.nivel || null,
+  });
+}
+
+function observarVisualizacao(elemento, anuncio, colocacao = "banner") {
   if (!elemento || !anuncio?.id) return;
   const contar = () => {
-    if (!jaContouNestaSessao(`${anuncio.origem}_${anuncio.id}`)) somarContador(anuncio, "impressoes");
+    if (!jaContouNestaSessao(`${anuncio.origem}_${anuncio.id}`)) {
+      somarContador(anuncio, "impressoes");
+      emitirEventoGranular(anuncio, "impressao", colocacao);
+    }
   };
   if (typeof IntersectionObserver === "undefined") { contar(); return; }
 
@@ -87,13 +101,14 @@ function observarVisualizacao(elemento, anuncio) {
  * (Local dentro do app), espera até 400 ms a gravação terminar antes de
  * navegar, senão o navegador cancelaria o envio.
  */
-function observarClique(link, anuncioOuFuncao) {
+function observarClique(link, anuncioOuFuncao, colocacao = "banner") {
   if (!link || !anuncioOuFuncao) return;
   link.addEventListener("click", (evento) => {
     // Função: banner que gira, o anúncio atual muda com o tempo.
     const anuncio = typeof anuncioOuFuncao === "function" ? anuncioOuFuncao() : anuncioOuFuncao;
     if (!anuncio?.id) return;
     const registro = somarContador(anuncio, "cliques");
+    emitirEventoGranular(anuncio, "clique", colocacao);
     const novaAba = link.target === "_blank" || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.button === 1;
     if (novaAba || !link.href) return;
 
