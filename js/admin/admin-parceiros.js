@@ -43,7 +43,8 @@ async function carregar() {
   try {
     const [pois, portais] = await Promise.all([
       buscarTodosPois({ forcarAtualizacao: true }),
-      buscarTodosPortaisParceiros().catch(() => []),
+      // Sem .catch: falha aqui precisa aparecer, não virar "não ativado".
+      buscarTodosPortaisParceiros(),
     ]);
     locais = pois.slice().sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
     portaisPorPoi = new Map(portais.map((portal) => [portal.poiId || portal.id, portal]));
@@ -105,8 +106,23 @@ async function criarAcesso(evento) {
   const poiId = document.getElementById("campo-acesso-local").value;
   const email = document.getElementById("campo-acesso-email").value.trim();
   const senha = document.getElementById("campo-acesso-senha").value;
-  if (!poiId || !email || senha.length < 6) {
-    status("Escolha o local, informe o e-mail do parceiro e uma senha temporária de pelo menos 6 caracteres.", true);
+  const uidExistente = document.getElementById("campo-acesso-uid").value.trim();
+  if (!poiId || !email || (!uidExistente && senha.length < 6)) {
+    status("Escolha o local, informe o e-mail e uma senha temporária (6+ caracteres) ou o UID de uma conta já criada.", true);
+    return;
+  }
+  // Conta criada no Console do Firebase (cadastro público desligado, como
+  // pede o README): só grava o vínculo.
+  if (uidExistente) {
+    try {
+      await vincular(uidExistente, poiId, email);
+      status(`Conta vinculada: ${email}.`);
+      evento.target.reset();
+      preencherSelectAcesso();
+    } catch (erro) {
+      console.error("[admin-parceiros] Falha ao vincular:", erro);
+      status(`Não consegui vincular: ${erro.code || erro.message}`, true);
+    }
     return;
   }
   // App secundário: criar a conta do parceiro sem trocar a sessão do admin.
@@ -114,21 +130,27 @@ async function criarAcesso(evento) {
   try {
     const authSecundario = getAuth(appSecundario);
     const credencial = await createUserWithEmailAndPassword(authSecundario, email, senha);
-    await criarVinculoParceiro(credencial.user.uid, poiId, email);
-    const atual = portaisPorPoi.get(poiId) || null;
-    if (atual?.ativo !== true) {
-      portaisPorPoi.set(poiId, await definirAtivacaoPortal(poiId, true, atual));
-      renderizarLocais();
-    }
+    await vincular(credencial.user.uid, poiId, email);
     await signOut(authSecundario).catch(() => {});
     status(`Acesso criado para ${email}. Passe a senha temporária ao parceiro por um canal seguro e peça para trocar no primeiro acesso.`);
     evento.target.reset();
     preencherSelectAcesso();
   } catch (erro) {
     console.error("[admin-parceiros] Falha ao criar acesso:", erro);
-    status(`Não consegui criar o acesso: ${erro.code || erro.message}`, true);
+    status(erro.code === "auth/admin-restricted-operation"
+      ? "O cadastro público está desligado no Firebase (correto). Crie a conta em Authentication → Add user e cole o UID no campo acima."
+      : `Não consegui criar o acesso: ${erro.code || erro.message}`, true);
   } finally {
     await deleteApp(appSecundario).catch(() => {});
+  }
+}
+
+async function vincular(uid, poiId, email) {
+  await criarVinculoParceiro(uid, poiId, email);
+  const atual = portaisPorPoi.get(poiId) || null;
+  if (atual?.ativo !== true) {
+    portaisPorPoi.set(poiId, await definirAtivacaoPortal(poiId, true, atual));
+    renderizarLocais();
   }
 }
 

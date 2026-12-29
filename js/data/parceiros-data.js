@@ -14,9 +14,11 @@
 import { db } from "../core/firebase-config.js";
 import {
   addDoc, collection, doc, getDoc, getDocs, query, runTransaction,
-  serverTimestamp, setDoc, updateDoc, where,
+  serverTimestamp, setDoc, updateDoc, where, writeBatch,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { gerarCodigoResgate } from "../core/cupom-utils.js";
+import { gerarCodigoResgate, codigoValido, cupomUtilizavel } from "../core/cupom-utils.js";
+import { chaveDiaBrasilia } from "../core/data-brasilia.js";
+import { invalidarCache } from "./pois-data.js";
 
 // ---------- Interruptor administrativo ----------
 async function buscarTodosPortaisParceiros() {
@@ -81,18 +83,21 @@ async function buscarPropostas({ autorUid = null, status = null } = {}) {
 }
 
 async function revisarProposta(proposta, aprovada, motivo = null) {
+  // Lote atômico: ou aplica no local E marca a proposta, ou nada.
+  const lote = writeBatch(db);
   if (aprovada) {
-    // Aplica no local e marca a proposta — admin tem escrita em pois.
-    await updateDoc(doc(db, "pois", proposta.poiId), {
+    lote.update(doc(db, "pois", proposta.poiId), {
       ...proposta.campos,
       atualizadoEm: new Date().toISOString(),
     });
   }
-  await updateDoc(doc(db, "propostas_edicao", proposta.id), {
+  lote.update(doc(db, "propostas_edicao", proposta.id), {
     status: aprovada ? "aprovada" : "rejeitada",
     revisadoEm: serverTimestamp(),
     motivo: motivo || null,
   });
+  await lote.commit();
+  if (aprovada) invalidarCache();
 }
 
 // ---------- Cupons ----------
@@ -124,39 +129,51 @@ async function revisarCupom(cupomId, aprovado) {
 }
 
 // ---------- Resgate de uso único ----------
+// Sem ler antes: o turista não tem permissão de leitura em resgates (nem de
+// um código que não existe). Se o código já existir, a escrita vira "update",
+// as regras negam e tentamos outro.
 async function gerarResgate(cupom) {
-  for (let tentativa = 0; tentativa < 5; tentativa++) {
+  for (let tentativa = 0; tentativa < 3; tentativa++) {
     const codigo = gerarCodigoResgate();
     try {
-      await runTransaction(db, async (transacao) => {
-        const ref = doc(db, "resgates", codigo);
-        const existente = await transacao.get(ref);
-        if (existente.exists()) throw new Error("colisao");
-        transacao.set(ref, {
-          cupomId: cupom.id, poiId: cupom.poiId,
-          usado: false, criadoEm: serverTimestamp(),
-          usadoEm: null, validadoPor: null,
-        });
+      await setDoc(doc(db, "resgates", codigo), {
+        cupomId: cupom.id, poiId: cupom.poiId,
+        usado: false, criadoEm: serverTimestamp(),
+        usadoEm: null, validadoPor: null,
       });
       return codigo;
     } catch (erro) {
-      if (erro.message !== "colisao") throw erro;
+      if (erro.code !== "permission-denied") throw erro;
     }
   }
   throw new Error("Não consegui gerar um código agora. Tente de novo.");
 }
 
 async function validarResgate(codigo, poiIdDoParceiro, uid) {
-  const ref = doc(db, "resgates", String(codigo || "").trim().toUpperCase());
-  return runTransaction(db, async (transacao) => {
-    const snap = await transacao.get(ref);
-    if (!snap.exists()) throw new Error("Código não encontrado.");
-    const resgate = snap.data();
-    if (resgate.poiId !== poiIdDoParceiro) throw new Error("Este código é de outro estabelecimento.");
-    if (resgate.usado) throw new Error("Este código já foi usado.");
-    transacao.update(ref, { usado: true, usadoEm: serverTimestamp(), validadoPor: uid });
-    return { cupomId: resgate.cupomId };
-  });
+  const limpo = String(codigo || "").trim().toUpperCase();
+  if (!codigoValido(limpo)) throw new Error("Código inválido. São 8 letras e números.");
+  const ref = doc(db, "resgates", limpo);
+  try {
+    return await runTransaction(db, async (transacao) => {
+      const snap = await transacao.get(ref);
+      if (!snap.exists()) throw new Error("Código não encontrado.");
+      const resgate = snap.data();
+      if (resgate.poiId !== poiIdDoParceiro) throw new Error("Este código é de outro estabelecimento.");
+      if (resgate.usado) throw new Error("Este código já foi usado.");
+      const cupom = await transacao.get(doc(db, "cupons", resgate.cupomId));
+      if (!cupom.exists() || !cupomUtilizavel(cupom.data(), chaveDiaBrasilia())) {
+        throw new Error("Este cupom venceu ou não está mais aprovado.");
+      }
+      transacao.update(ref, { usado: true, usadoEm: serverTimestamp(), validadoPor: uid });
+      return { cupomId: resgate.cupomId, beneficio: cupom.data().beneficio };
+    });
+  } catch (erro) {
+    // Código inexistente ou de outro local: as regras negam a própria leitura.
+    if (erro.code === "permission-denied") {
+      throw new Error("Código não encontrado para este estabelecimento.");
+    }
+    throw erro;
+  }
 }
 
 export {

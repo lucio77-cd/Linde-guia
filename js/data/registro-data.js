@@ -110,7 +110,8 @@ async function registrarRoteiroFinalizado(rota, quantidadeParadasVisitadas) {
 // PARADA PULADA e CAPÍTULO ADICIONAL — funil do passeio
 // ============================================================
 async function registrarParadaPulada(poi) {
-  if (!poi?.id) return;
+  // O relatório é de patrocinadores: local sem patrocínio não entra.
+  if (!poi?.id || !poi.patrocinio || poi.patrocinio.ativo === false) return;
   registrarEventoPatrocinio({
     tipoEvento: "parada_pulada", origem: "modo-rota", poiId: poi.id,
     nivel: poi.patrocinio?.nivel || null,

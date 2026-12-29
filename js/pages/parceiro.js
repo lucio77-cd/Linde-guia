@@ -5,7 +5,7 @@
  */
 import { auth } from "../core/firebase-config.js";
 import {
-  onAuthStateChanged, signInWithEmailAndPassword, signOut,
+  onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { buscarPoiPorId } from "../data/pois-data.js";
 import {
@@ -79,18 +79,29 @@ function iniciar() {
     }
   });
 
+  document.getElementById("btn-senha-parceiro").addEventListener("click", async () => {
+    const email = document.getElementById("campo-parceiro-email").value.trim();
+    if (!email) { alert("Digite seu e-mail primeiro."); return; }
+    try {
+      await sendPasswordResetEmail(auth, email);
+      alert("Se este e-mail tiver acesso, você vai receber um link para definir a senha.");
+    } catch {
+      alert("Não consegui enviar agora. Confira o e-mail e tente de novo.");
+    }
+  });
+
   document.getElementById("btn-sair-parceiro").addEventListener("click", () => signOut(auth));
 
   document.getElementById("form-validar-resgate").addEventListener("submit", async (evento) => {
     evento.preventDefault();
     if (!vinculoAtual) return;
     try {
-      await validarResgate(
+      const { beneficio } = await validarResgate(
         document.getElementById("campo-codigo-resgate").value,
         vinculoAtual.poiId,
         usuarioAtual.uid
       );
-      status("Cupom validado e marcado como usado. Bom atendimento!");
+      status(`Cupom validado e marcado como usado: ${beneficio}`);
       evento.target.reset();
     } catch (erro) {
       status(erro.message || "Não consegui validar o código.");

@@ -44,14 +44,30 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/usuarios_admin/$(request.auth.uid));
     }
 
+    // Portal ligado pelo admin para este local.
+    function portalAtivo(poiId) {
+      return exists(/databases/$(database)/documents/portais_parceiros/$(poiId))
+        && get(/databases/$(database)/documents/portais_parceiros/$(poiId)).data.ativo == true;
+    }
+
+    // Cupom aprovado e dentro da validade ("AAAA-MM-DD" vale até o fim do
+    // dia em Brasília = meia-noite UTC desse dia + 27h).
+    function cupomVigente(c) {
+      return c.status == 'aprovado'
+        && (c.get('validade', null) == null
+            || request.time < timestamp.date(
+                 int(c.validade.split('-')[0]),
+                 int(c.validade.split('-')[1]),
+                 int(c.validade.split('-')[2])) + duration.value(27, 'h'));
+    }
+
     // Parceiro do local: conta vinculada em parceiros/{uid} E portal ativo.
     // Suspender o portal (ativo=false) revoga o acesso de fato.
     function ehParceiroDoPoi(poiId) {
       return estaLogado()
         && exists(/databases/$(database)/documents/parceiros/$(request.auth.uid))
         && get(/databases/$(database)/documents/parceiros/$(request.auth.uid)).data.poiId == poiId
-        && exists(/databases/$(database)/documents/portais_parceiros/$(poiId))
-        && get(/databases/$(database)/documents/portais_parceiros/$(poiId)).data.ativo == true;
+        && portalAtivo(poiId);
     }
 
     // ============================================================
@@ -312,7 +328,10 @@ service cloud.firestore {
     // ============================================================
     match /portais_parceiros/{poiId} {
       allow get: if ehAdmin() || ehParceiroDoPoi(poiId);
-      allow list, create, update: if ehAdmin()
+      // list separado: em leitura não existe request.resource, e a regra
+      // junta negava a listagem até para o admin.
+      allow list: if ehAdmin();
+      allow create, update: if ehAdmin()
         && request.resource.data.poiId == poiId
         && request.resource.data.ativo is bool
         && request.resource.data.modulosAtivos is list
@@ -327,12 +346,22 @@ service cloud.firestore {
     }
 
     match /propostas_edicao/{propostaId} {
+      // O admin copia "campos" para pois: só texto curto pode entrar.
+      function camposDaPropostaValidos(c) {
+        return c is map
+          && c.keys().hasOnly(['descricao_curta', 'endereco', 'whatsapp', 'instagram'])
+          && c.get('descricao_curta', '') is string && c.get('descricao_curta', '').size() <= 500
+          && c.get('endereco', '') is string && c.get('endereco', '').size() <= 500
+          && c.get('whatsapp', '') is string && c.get('whatsapp', '').size() <= 20
+          && c.get('instagram', '') is string && c.get('instagram', '').size() <= 100;
+      }
+
       allow create: if ehParceiroDoPoi(request.resource.data.poiId)
         && request.resource.data.autorUid == request.auth.uid
         && request.resource.data.status == 'pendente'
-        && request.resource.data.campos is map
-        && request.resource.data.campos.keys().hasOnly(
-             ['descricao_curta', 'endereco', 'whatsapp', 'instagram'])
+        && request.resource.data.keys().hasOnly(
+             ['poiId', 'autorUid', 'campos', 'status', 'criadoEm', 'revisadoEm', 'motivo'])
+        && camposDaPropostaValidos(request.resource.data.campos)
         && request.resource.data.criadoEm == request.time;
       allow get, list: if ehAdmin()
         || (estaLogado() && resource.data.autorUid == request.auth.uid);
@@ -348,32 +377,50 @@ service cloud.firestore {
         && request.resource.data.beneficio is string
         && request.resource.data.beneficio.size() > 0
         && request.resource.data.beneficio.size() <= 200
+        && request.resource.data.keys().hasOnly(
+             ['poiId', 'autorUid', 'beneficio', 'validade', 'status', 'criadoEm', 'revisadoEm'])
+        && (request.resource.data.get('validade', null) == null
+            || (request.resource.data.validade is string
+                && request.resource.data.validade.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
         && request.resource.data.criadoEm == request.time;
-      // Turista lê só cupom aprovado; parceiro lê os do seu local.
-      allow get, list: if resource.data.status == 'aprovado'
-        || ehAdmin() || ehParceiroDoPoi(resource.data.poiId);
+      // Turista lê só cupom aprovado de portal ativo (suspender tira do ar);
+      // parceiro lê os do seu local.
+      allow get, list: if ehAdmin()
+        || (resource.data.status == 'aprovado' && portalAtivo(resource.data.poiId))
+        || ehParceiroDoPoi(resource.data.poiId);
       allow update: if ehAdmin()
         && request.resource.data.status in ['aprovado', 'rejeitado'];
       allow delete: if false;
     }
 
     match /resgates/{codigo} {
-      // Turista (sem login) cria o código de uso único de um cupom aprovado.
+      function cupomDoResgate(id) {
+        return get(/databases/$(database)/documents/cupons/$(id)).data;
+      }
+
+      // Turista (sem login) cria o código de uso único de um cupom vigente.
+      // Código já existente vira "update", que o turista não pode.
       allow create: if codigo.matches('^[A-HJ-KM-NP-Z2-9]{8}$')
+        && request.resource.data.keys().hasOnly(
+             ['cupomId', 'poiId', 'usado', 'criadoEm', 'usadoEm', 'validadoPor'])
         && request.resource.data.usado == false
+        && request.resource.data.usadoEm == null
+        && request.resource.data.validadoPor == null
         && request.resource.data.criadoEm == request.time
-        && exists(/databases/$(database)/documents/cupons/$(request.resource.data.cupomId))
-        && get(/databases/$(database)/documents/cupons/$(request.resource.data.cupomId)).data.status == 'aprovado'
-        && get(/databases/$(database)/documents/cupons/$(request.resource.data.cupomId)).data.poiId
-             == request.resource.data.poiId;
+        && portalAtivo(request.resource.data.poiId)
+        && cupomVigente(cupomDoResgate(request.resource.data.cupomId))
+        && cupomDoResgate(request.resource.data.cupomId).poiId == request.resource.data.poiId;
       allow get: if ehAdmin() || ehParceiroDoPoi(resource.data.poiId);
       allow list: if ehAdmin();
-      // Validação: só o parceiro do local, só virando usado false -> true.
+      // Validação: só o parceiro do local, cupom ainda vigente, uma vez.
       allow update: if ehParceiroDoPoi(resource.data.poiId)
         && resource.data.usado == false
         && request.resource.data.usado == true
-        && request.resource.data.cupomId == resource.data.cupomId
-        && request.resource.data.poiId == resource.data.poiId;
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['usado', 'usadoEm', 'validadoPor'])
+        && request.resource.data.usadoEm == request.time
+        && request.resource.data.validadoPor == request.auth.uid
+        && cupomVigente(cupomDoResgate(resource.data.cupomId));
       allow delete: if false;
     }
 

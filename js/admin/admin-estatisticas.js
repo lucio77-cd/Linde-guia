@@ -23,6 +23,7 @@ import {
   DIAS_SEMANA,
   agregarFunilPatrocinio, ehCriacaoRota,
 } from "./admin-analise.js";
+import { buscarTodosPatrocinadores } from "../data/patrocinadores-data.js";
 
 const CHAVE_PERIODO = "linde-guia:admin-periodo";
 const PERIODOS = [
@@ -124,12 +125,13 @@ async function carregarDados(periodo, forcar) {
   const desdeNecessario = periodo === "tudo" ? null : desde;
   if (!forcar && cacheCobre(desdeNecessario)) return cache.dados;
 
-  const [rotas, checkins, acessos, pois, eventosPatrocinio] = await Promise.all([
+  const [rotas, checkins, acessos, pois, eventosPatrocinio, patrocinadores] = await Promise.all([
     lerPorData("rotas_criadas", "criadoEm", desdeNecessario),
     lerPorData("checkins", "checkinEm", desdeNecessario),
     lerAcessos(desdeNecessario),
     lerPois(),
     lerPorData("eventos_patrocinio", "criadoEm", desdeNecessario),
+    buscarTodosPatrocinadores().catch(() => []),
   ]);
 
   const falhas = [];
@@ -145,6 +147,7 @@ async function carregarDados(periodo, forcar) {
     checkins: checkins.itens,
     pois: pois.itens,
     eventosPatrocinio: eventosPatrocinio.itens,
+    patrocinadores,
     falhas,
   };
 
@@ -171,7 +174,8 @@ async function atualizar({ forcar = false } = {}) {
     analiseAtual = analisar(dados, periodoAtual);
     analiseAtual.funilPatrocinio = agregarFunilPatrocinio(
       dados.eventosPatrocinio || [],
-      Object.fromEntries((dados.pois || []).map((poi) => [poi.id, poi.nome]))
+      // Eventos trazem id de local OU de patrocinador: precisa dos dois nomes.
+      Object.fromEntries([...(dados.pois || []), ...(dados.patrocinadores || [])].map((x) => [x.id, x.nome]))
     );
     ultimoResumoParaIA = montarResumoParaIA(analiseAtual);
     desenharAviso(dados.falhas);

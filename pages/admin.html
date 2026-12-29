@@ -644,7 +644,11 @@
               </div>
               <div class="form-grupo">
                 <label for="campo-acesso-senha">Senha temporária (mín. 6 caracteres)</label>
-                <input type="password" id="campo-acesso-senha" required minlength="6" autocomplete="new-password" />
+                <input type="password" id="campo-acesso-senha" minlength="6" autocomplete="new-password" />
+              </div>
+              <div class="form-grupo">
+                <label for="campo-acesso-uid">UID de conta já criada no Firebase (opcional, dispensa a senha)</label>
+                <input type="text" id="campo-acesso-uid" autocomplete="off" />
               </div>
               <button type="submit" class="btn btn--principal">Criar acesso e ativar portal</button>
             </form>

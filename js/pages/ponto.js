@@ -349,7 +349,9 @@ async function desenharCupom(poi) {
   secao.hidden = false;
 
   document.getElementById("btn-gerar-cupom").addEventListener("click", async (evento) => {
-    evento.currentTarget.disabled = true;
+    // currentTarget vira null depois do primeiro await: guardar antes.
+    const botao = evento.currentTarget;
+    botao.disabled = true;
     try {
       const codigo = await gerarResgate(cupom);
       document.getElementById("cupom-codigo").textContent = codigo;
@@ -362,7 +364,7 @@ async function desenharCupom(poi) {
       document.getElementById("cupom-resgate").hidden = false;
     } catch (erro) {
       console.warn("[ponto] Falha ao gerar cupom:", erro);
-      evento.currentTarget.disabled = false;
+      botao.disabled = false;
       alert("Não consegui gerar o cupom agora. Tente de novo em instantes.");
     }
   });
