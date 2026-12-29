@@ -35,6 +35,42 @@
     {
       "source": "/privacidade",
       "destination": "/pages/privacidade.html"
+    },
+    {
+      "source": "/mapa",
+      "destination": "/pages/mapa.html"
+    },
+    {
+      "source": "/explorar.html",
+      "destination": "/pages/explorar.html"
+    },
+    {
+      "source": "/eventos.html",
+      "destination": "/pages/eventos.html"
+    },
+    {
+      "source": "/mapa.html",
+      "destination": "/pages/mapa.html"
+    },
+    {
+      "source": "/minha-rota.html",
+      "destination": "/pages/minha-rota.html"
+    },
+    {
+      "source": "/perfil.html",
+      "destination": "/pages/perfil.html"
+    },
+    {
+      "source": "/ponto.html",
+      "destination": "/pages/ponto.html"
+    },
+    {
+      "source": "/roteiro.html",
+      "destination": "/pages/roteiro.html"
+    },
+    {
+      "source": "/roteiro-manual.html",
+      "destination": "/pages/roteiro-manual.html"
     }
   ],
   "headers": [

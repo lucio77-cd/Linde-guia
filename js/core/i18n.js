@@ -108,6 +108,11 @@ function idiomaAtual() {
     guardado,
     navegador: typeof navigator !== "undefined" ? navigator.language : "",
   });
+  // Quem chega por ?lang= continua no mesmo idioma nas próximas páginas.
+  try {
+    const daUrl = idiomaValido(new URLSearchParams(location.search).get("lang"));
+    if (daUrl) localStorage.setItem(CHAVE_IDIOMA, daUrl);
+  } catch { /* sem storage ou fora do navegador */ }
   return idiomaAtualCache;
 }
 

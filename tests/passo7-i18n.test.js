@@ -24,11 +24,11 @@ test("tradução cai para português se faltar chave", () => {
   assert.equal(t("chave.inexistente", "de"), "chave.inexistente");
 });
 
-test("páginas públicas declaram hreflang dos quatro idiomas", () => {
-  for (const pagina of ["index.html", "pages/explorar.html", "pages/eventos.html"]) {
+test("sem hreflang enquanto a tradução é parcial e feita no navegador", () => {
+  // O canonical aponta para a versão em português: alternativas ?lang= seriam
+  // ignoradas pelo Google e prometeriam páginas traduzidas que não existem.
+  for (const pagina of ["index.html", "pages/explorar.html", "pages/ponto.html", "pages/privacidade.html"]) {
     const html = readFileSync(new URL(`../${pagina}`, import.meta.url), "utf8");
-    for (const lang of ["pt-BR", "de", "en", "es", "x-default"]) {
-      assert.ok(html.includes(`hreflang="${lang}"`), `${pagina} ${lang}`);
-    }
+    assert.ok(!html.includes("hreflang="), pagina);
   }
 });

@@ -35,3 +35,23 @@ test("service worker não cacheia mapa nem API", () => {
   assert.match(sw, /\/api\//);
   assert.doesNotMatch(sw, /tile\.openstreetmap|basemaps/);
 });
+
+test("tudo que o service worker pré-guarda existe, com os imports de cada módulo", async () => {
+  const { readFileSync, existsSync } = await import("node:fs");
+  const raiz = new URL("../", import.meta.url);
+  const sw = readFileSync(new URL("sw.js", raiz), "utf8");
+  const lista = sw.slice(sw.indexOf("const SHELL = ["), sw.indexOf("];", sw.indexOf("const SHELL = [")));
+  const shell = new Set([...lista.matchAll(/"(\/[^"]*)"/g)].map((m) => m[1]));
+  for (const item of shell) {
+    if (item === "/") continue;
+    assert.ok(existsSync(new URL(`.${item}`, raiz)), `não existe: ${item}`);
+    if (!item.endsWith(".js")) continue;
+    // Sem comentários: alguns cabeçalhos trazem exemplo de import.
+    const codigo = readFileSync(new URL(`.${item}`, raiz), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    for (const [, ref] of codigo.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)["'](\.{1,2}\/[^"']+\.js)["']/g)) {
+      const alvo = new URL(ref, `file://${item}`).pathname;
+      assert.ok(shell.has(alvo), `${item} importa ${alvo}, que ficou fora do cache`);
+    }
+  }
+});
