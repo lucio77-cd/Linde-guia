@@ -30,7 +30,8 @@
  * Se não houver patrocinador ativo, o banner continua oculto.
  */
 import { buscarPatrocinadoresAtivos } from "../data/patrocinadores-data.js";
-import { ordemPonderada } from "./anuncios-utils.js";
+import { ordemPonderada, filtrarComImagemCarregada } from "./anuncios-utils.js";
+import { imagemCarrega } from "./imagem-carrega.js";
 import { buscarConfiguracoes } from "../data/configuracoes-data.js";
 import { observarVisualizacao, observarClique } from "../data/anuncios-metricas-data.js";
 
@@ -50,13 +51,17 @@ async function iniciarBannerPatrocinado(caminhoParaPonto = "ponto.html?id=") {
   if (ativos.length === 0) return;
 
   // Todos os anunciantes ativos entram na rotação; ouro tende a vir antes.
-  const ordem = ordemPonderada(ativos);
+  // Quem tiver imagem quebrada (404) é pulado: o banner só aparece com
+  // imagem carregada de verdade; se nenhum carregar, continua oculto.
+  const ordem = await filtrarComImagemCarregada(ordemPonderada(ativos), imagemCarrega);
+  if (ordem.length === 0) return;
 
   const linkEl = document.getElementById("banner-patrocinado__link");
   const imagemEl = document.getElementById("banner-patrocinado__imagem");
   // Não definir width/height aqui: o atributo "height" vira altura fixa em CSS e
   // anula o aspect-ratio 3:1 das páginas (o banner ficava quase quadrado no celular).
   imagemEl.decoding = "async";
+  imagemEl.addEventListener("error", () => { banner.hidden = true; });
 
   let anuncioAtual = null;
   let indice = 0;

@@ -68,4 +68,25 @@ function calcularCtr(impressoes, cliques) {
   return Math.round((cliques / impressoes) * 1000) / 10;
 }
 
-export { escolherPonderado, ordemPonderada, pesoDoNivel, mesDe, idDocumentoMetrica, calcularCtr, PESO_POR_NIVEL };
+/**
+ * Mantém só os itens cuja imagem carrega de verdade, na ordem original.
+ * `carregar(url)` é injetável (no navegador, pré-carrega com Image());
+ * item sem URL, com erro ou com rejeição é pulado — banner com imagem
+ * quebrada nunca aparece nem trava os outros.
+ */
+async function filtrarComImagemCarregada(itens, carregar) {
+  if (!Array.isArray(itens)) return [];
+  const resultados = await Promise.all(
+    itens.map(async (item) => {
+      if (!item?.imagemBannerUrl) return null;
+      try {
+        return (await carregar(item.imagemBannerUrl)) ? item : null;
+      } catch {
+        return null;
+      }
+    })
+  );
+  return resultados.filter(Boolean);
+}
+
+export { escolherPonderado, ordemPonderada, pesoDoNivel, mesDe, idDocumentoMetrica, calcularCtr, filtrarComImagemCarregada, PESO_POR_NIVEL };

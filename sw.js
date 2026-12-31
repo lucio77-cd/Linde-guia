@@ -10,7 +10,7 @@
  * antigo é apagado na ativação e a página nova assume sem prender versão
  * velha (navegação é network-first).
  */
-const VERSAO = "linde-guia-v5";
+const VERSAO = "linde-guia-v6";
 const CACHE = VERSAO;
 
 const SHELL = [
@@ -49,6 +49,7 @@ const SHELL = [
   "/js/core/firebase-config.js",
   "/js/core/html-utils.js",
   "/js/core/i18n.js",
+  "/js/core/imagem-carrega.js",
   "/js/core/link-parada.js",
   "/js/core/menu-mobile.js",
   "/js/core/origem-utils.js",

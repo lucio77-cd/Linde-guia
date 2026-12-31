@@ -34,6 +34,8 @@ import { buscarPoisAtivos } from "../data/pois-data.js";
 import { buscarPatrocinadoresAtivos } from "../data/patrocinadores-data.js";
 import { buscarConfiguracoes } from "../data/configuracoes-data.js";
 import { observarVisualizacao, observarClique } from "../data/anuncios-metricas-data.js";
+import { filtrarComImagemCarregada } from "./anuncios-utils.js";
+import { imagemCarrega } from "./imagem-carrega.js";
 
 const INTERVALO_ROTACAO_MS = 6000;
 
@@ -45,7 +47,11 @@ async function iniciarCarrosselPatrocinio(idContainer, nivel, quantidade, caminh
   const container = document.getElementById(idContainer);
   if (!container) return; // página não tem esse carrossel — não faz nada
 
-  const candidatos = await coletarCandidatos(nivel, caminhoParaPonto);
+  // Imagem quebrada (404) não entra: só candidato com imagem carregada.
+  const candidatos = await filtrarComImagemCarregada(
+    await coletarCandidatos(nivel, caminhoParaPonto),
+    imagemCarrega
+  );
   if (candidatos.length === 0) return; // mantém hidden
 
   // Embaralha pra não ser sempre a mesma ordem/os mesmos primeiros quando

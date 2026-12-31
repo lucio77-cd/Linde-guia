@@ -550,10 +550,14 @@
       }
 
       .hero__lado-texto {
-        padding: 3rem 1.25rem 2.5rem;
+        /* Respiro à direita pro botão flutuante de WhatsApp não cobrir
+           o fim do título no celular. */
+        padding: 3rem 4.75rem 2.5rem 1.25rem;
         text-align: center;
         align-items: center;
       }
+
+      .botao-whatsapp-flutuante { width: 48px; height: 48px; right: 0.75rem; }
 
       .hero__lado-texto::before { display: none; }
 
