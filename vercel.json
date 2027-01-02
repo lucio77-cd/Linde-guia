@@ -1,4 +1,16 @@
 {
+  "redirects": [
+    {
+      "source": "/blog/o-que-fazer-em-treze-tilias",
+      "destination": "/blog/o-que-fazer-em-treze-tilias-em-um-dia",
+      "permanent": true
+    },
+    {
+      "source": "/cidade/treze-tilias",
+      "destination": "/",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/blog",
